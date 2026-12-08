@@ -17,7 +17,7 @@ button.del{border-color:#d9a19a;color:#9b2c22}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #eadfc8}
 .name{font-weight:600;flex:1 1 200px}
 .tag{font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px}
-.ok{background:#e3f1e8;color:#1f5e39}.no{background:#fdf0d8;color:#8a5208}
+.ok{background:#e3f1e8;color:#1f5e39}.no{background:#fdf0d8;color:#8a5208}.bad{background:#fbe4e1;color:#9b2c22}
 .date{font-size:13px;color:#5b6672}
 .err{color:#b23a2e;font-size:14px;margin-top:6px}
 .counts{font-size:14px;color:#5b6672;margin-bottom:6px}
@@ -40,6 +40,16 @@ button.del{border-color:#d9a19a;color:#9b2c22}
   <div id="buildStatus" style="margin-top:8px;font-size:14px"></div>
   <div id="buildLog" style="margin-top:6px;font-size:13px;color:#5b6672;max-height:220px;overflow:auto"></div>
 </div>
+<div class="box" id="check" style="display:none">
+  <h2 style="font-size:17px;color:#0f2c4c;margin:0 0 4px">Automatic checker</h2>
+  <p>The AI looks at each saved drawing like a teacher would. Good ones (7 out of 10 or better) are approved automatically; the rest are flagged so you only look at those. Keep this page open while it runs.</p>
+  <button class="primary" id="checkGo">Check all unchecked drawings</button>
+  <button id="checkStop" style="display:none">Stop</button>
+  <button id="redrawFlagged">Redraw all flagged</button>
+  <button id="approveAll">Approve everything</button>
+  <div id="checkStatus" style="margin-top:8px;font-size:14px"></div>
+  <div id="checkLog" style="margin-top:6px;font-size:13px;color:#5b6672;max-height:220px;overflow:auto"></div>
+</div>
 <div class="box" id="list" style="display:none"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -54,10 +64,10 @@ async function load(){
   try{
     const j=await call('list');const items=j.items||[];
     const ok=items.filter(i=>i.approved).length;
-    $('list').style.display='block';$('build').style.display='block';
+    $('list').style.display='block';$('build').style.display='block';$('check').style.display='block';LAST=items;
     $('list').innerHTML=`<div class="counts">${items.length} saved · ${ok} approved · ${items.length-ok} to review</div>`+
       (items.length?items.map(i=>`<div class="row"><span class="name">${esc(i.item)}</span>
-        <span class="tag ${i.approved?'ok':'no'}">${i.approved?'Approved':'Needs review'}</span>
+        <span class="tag ${i.approved?'ok':(i.checked?'bad':'no')}">${i.approved?'Approved':(i.checked?'Flagged '+i.checked.score+'/10':'Needs review')}</span>${(!i.approved&&i.checked&&i.checked.issues&&i.checked.issues.length)?`<span class="date" style="flex-basis:100%">${esc(i.checked.issues.join(' · '))}</span>`:''}
         <span class="date">${i.created?new Date(i.created).toLocaleDateString():''}</span>
         <a href="/?item=${encodeURIComponent(i.item)}" target="_blank" rel="noopener"><button>Open</button></a>
         <button data-a="${i.approved?'unapprove':'approve'}" data-id="${esc(i.id)}">${i.approved?'Unapprove':'Approve'}</button>
@@ -96,6 +106,45 @@ $('buildGo').onclick=async()=>{
   }
   await Promise.all([worker(),worker(),worker()]);
   building=false;$('buildGo').style.display='inline-block';$('buildStop').style.display='none';status();load();
+};
+let LAST=[],checking=false;
+async function svgToPng(d){
+  const v=d.views[0];let svg=String(v.svg||'').replace(/<script[\s\S]*?<\/script>/gi,'');
+  const ids=d.parts.map(p=>p.id);
+  const badges=(v.badges||[]).filter(b=>ids.includes(b.id)).map(b=>{const n=ids.indexOf(b.id)+1;return `<g><circle cx="${+b.x}" cy="${+b.y}" r="10" fill="#fac775" stroke="#854f0b"/><text x="${+b.x}" y="${+b.y}" text-anchor="middle" dominant-baseline="central" font-family="Arial" font-size="12" font-weight="700" fill="#412402">${n}</text></g>`}).join('');
+  if(!/xmlns=/.test(svg))svg=svg.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+  svg=svg.replace(/<svg([^>]*)>/,(m,a)=>'<svg'+a.replace(/\s(width|height)="[^"]*"/g,'')+' width="800" height="800">').replace(/<\/svg>\s*$/,badges+'</svg>');
+  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+  const img=await new Promise((ok,bad)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>bad(new Error('Drawing could not be opened'));im.src=url});
+  const c=document.createElement('canvas');c.width=800;c.height=800;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,800,800);x.drawImage(img,0,0,800,800);URL.revokeObjectURL(url);
+  return c.toDataURL('image/png');
+}
+async function adminCall(body){body.key=$('k').value;const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||'Request failed');return j}
+$('checkGo').onclick=async()=>{
+  if(checking)return;await load();
+  const todo=LAST.filter(i=>!i.approved&&!i.checked);
+  if(!todo.length){$('checkStatus').textContent='Nothing new to check.';return}
+  checking=true;$('checkGo').style.display='none';$('checkStop').style.display='inline-block';
+  let done=0,ok=0,bad=0,next=0;const log=t=>$('checkLog').insertAdjacentHTML('afterbegin','<div>'+esc(t)+'</div>');
+  const st=()=>$('checkStatus').textContent=`${done} of ${todo.length} checked · ${ok} approved · ${bad} flagged${checking?' · working…':''}`;st();
+  async function worker(){while(checking&&next<todo.length){const it=todo[next++];
+    try{const {data}=await adminCall({action:'get',id:it.id});const png=await svgToPng(data);
+      const v=await adminCall({action:'review',id:it.id,item:data.name||it.item,parts:data.parts.map(p=>p.name),png});
+      if(v.pass){ok++;log(`✓ ${it.item} ${v.score}/10`)}else{bad++;log(`⚑ ${it.item} ${v.score}/10: ${(v.issues||[]).join(' · ')}`)}}
+    catch(e){log(`✗ ${it.item}: ${e.message}`)}
+    done++;st()}}
+  await Promise.all([worker(),worker()]);
+  checking=false;$('checkGo').style.display='inline-block';$('checkStop').style.display='none';st();load();
+};
+$('checkStop').onclick=()=>{checking=false;$('checkStop').textContent='Stopping…'};
+$('approveAll').onclick=async()=>{if(!confirm('Approve every saved drawing, including any not checked yet?'))return;try{const j=await adminCall({action:'approveAll'});$('checkStatus').textContent=`Approved ${j.count} drawings.`;load()}catch(e){$('err').textContent=e.message}};
+$('redrawFlagged').onclick=async()=>{
+  await load();const flagged=LAST.filter(i=>!i.approved&&i.checked);
+  if(!flagged.length){$('checkStatus').textContent='No flagged drawings.';return}
+  if(!confirm(`Redraw ${flagged.length} flagged drawing(s)? Each one is deleted and drawn fresh.`))return;
+  const log=t=>$('checkLog').insertAdjacentHTML('afterbegin','<div>'+esc(t)+'</div>');
+  for(const it of flagged){try{await adminCall({action:'delete',id:it.id});await post({mode:'diagram',item:it.item});log(`↻ ${it.item} redrawn (check it again)`)}catch(e){log(`✗ ${it.item}: ${e.message}`)}}
+  load();
 };
 $('buildStop').onclick=()=>{building=false;$('buildStop').textContent='Stopping after the current ones…'};
 $('k').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
