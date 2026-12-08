@@ -6,7 +6,7 @@
 
 const ALLOWED_DOMAINS = ['nusparklearnwow.com', 'nusparkpublishing.com', 'nusparkmarketing.com', 'localhost'];
 
-const MODEL = process.env.WORKSHOP_MODEL || 'claude-opus-5-5';          // draws the diagrams (top model; each item is drawn once, then saved)
+const MODEL = process.env.WORKSHOP_MODEL || 'claude-sonnet-5-5';        // draws the diagrams (each item is drawn once, then saved). Set WORKSHOP_MODEL to try another model.
 const FAST_MODEL = process.env.WORKSHOP_FAST_MODEL || 'claude-haiku-5-5'; // part details, 4 more, questions
 
 function originOk(req) {
@@ -96,7 +96,7 @@ JSON shape:
 Rules:
 - 6 to 10 parts, the ones that matter most for how it works.
 - "chain" lists, in order, the parts that work one after another (what each needs before it can work, and what happens next because it worked). Keep the chain INSIDE the object: it starts where the object meets the outside world (a plug, a charged battery, light, food going in) and does not go further upstream. Parts that help but are not in the sequence (a case, a seal, a frame) are left out of "chain" but still listed in "parts". If the object has no real sequence, put the 3 to 6 parts that best show cause and effect in "chain".
-- 1 view, or 2 only if a second angle (top, front, cutaway, close-up) shows parts the first cannot.
+- 1 view. Add a second view only if the object truly cannot be understood without it (rare).
 - Each svg: viewBox="0 0 400 400", no width or height attributes, xmlns="http://www.w3.org/2000/svg".
 - STYLE: draw it like a detailed museum or DK-book cutaway illustration, not a simple icon. Make the drawing big, filling most of the 400 x 400 space with a little margin.
   * Show a true CUTAWAY: part of the outer shell is cut open so the inside parts are visible in place, with the cut edge drawn as a slightly darker band so it reads as a cut.
@@ -105,7 +105,8 @@ Rules:
   * Detail that makes it feel real: screws and bolts, wires, gear teeth, vents and grilles, coils, ridges, seams, textures (bark lines, veins, cell membranes), small highlights. Parts inside should look like what they are (a motor shows its coil windings and shaft, a gear shows teeth).
   * Thin dark outlines (stroke-width 0.75 to 1.5) in a darker shade of each part's color, not pure black everywhere.
   * A soft pale background (one or two very light shapes) so the object stands out.
-  * Use roughly 200 to 350 elements. Keep each path reasonable; no giant noise or random scribbles.
+  * Use roughly 120 to 220 elements. Keep each path reasonable; no giant noise or random scribbles.
+  * Keep the SVG text COMPACT so it draws fast: whole numbers only (no decimals), no line breaks or indentation inside the svg string, short gradient ids (g1, g2), and simple path commands.
   * NO <text> elements, NO scripts, NO images, NO filters, NO masks, NO <use>.
 - Wrap all the shapes of each part in <g id="p1">...</g> using the part id, so tapping and highlighting works. Every part in "parts" must have its own group in at least one view.
 - badges: one per part shown in that view, at a spot next to the part (not covering it), inside x 16-384 and y 16-384, and at least 24 units apart from each other.
@@ -129,7 +130,12 @@ Key terms in <b></b>. Stay inside the object; do not go far upstream (no power p
 
 const MORE_SYSTEM = `You suggest objects for The Parts & Diagrams Workshop, a learning tool where each item is a single object with several parts you can point to (nothing as big as a building, no systems, no weapons). Reply with ONLY JSON: {"items":["Item","Item","Item","Item"]}. Exactly 4 new items that fit the subtopic, are not in the existing list, and are interesting for ages 10 to adult. Title Case, 1 to 4 words each.`;
 
-const FACTS_SYSTEM = `You write quick "Did you know?" facts for a learning tool, shown one at a time while a diagram loads. Reply with ONLY a JSON object, starting with { : {"facts":["...", ...]}. Never reply in plain sentences, even if the search results are thin; just use well-established facts. Give exactly 10 surprising, true, well-established facts about the object: its history, inventors, how it works, record-breakers, numbers, and everyday surprises. Each fact is ONE sentence of 8 to 18 words, readable in 3 seconds, fun for ages 10 to adult. No made-up numbers; if unsure, leave it out. US spelling, temperatures in °F and °C. For body parts and medical devices: education only, nothing scary or graphic.`;
+const FACTS_SYSTEM = `You write a quick quiz for a learning tool, shown while a diagram loads: each question appears for a few seconds, then its answer. Reply with ONLY a JSON object, starting with { : {"qa":[{"q":"...?","a":"..."}, ...]}. Never reply in plain sentences, even if the search results are thin; just use well-established facts.
+Give exactly 15 question-and-answer pairs about the object: history and inventors, how it works, surprising numbers and records, what it's made of, and everyday surprises. Mix easy and tricky ones, and make people want to guess.
+- Each question: 6 to 14 words, ending with a question mark.
+- Each answer: one sentence of 8 to 20 words that gives the answer plus a little "wow" detail.
+- Only true, well-established facts. No made-up numbers; if unsure, leave it out. No two pairs about the same thing.
+US spelling, temperatures in °F and °C. Fun for ages 10 to adult. For body parts and medical devices: education only, nothing scary or graphic.`;
 
 const ASK_SYSTEM =`${VOICE}
 
@@ -154,7 +160,7 @@ module.exports = async (req, res) => {
         const meta = await kvGet(PFX + 'meta:' + norm(item));
         return res.status(200).json(Object.assign({}, saved.data, { _meta: { saved: true, approved: !!(meta && meta.approved) } }));
       }
-      const d = await callJSON(MODEL, DIAGRAM_SYSTEM, `Draw: ${item}.${where}`, 20000);
+      const d = await callJSON(MODEL, DIAGRAM_SYSTEM, `Draw: ${item}.${where}`, 14000);
       if (!d.error && Array.isArray(d.parts) && d.parts.length && Array.isArray(d.views) && d.views.length && d.views[0].svg) {
         await kvSet(key, { item, data: d });
         await kvSet(PFX + 'meta:' + norm(item), { item: d.name || item, approved: false, created: Date.now() });
@@ -188,9 +194,9 @@ Existing items: ${clip((body.existing || []).join(', '), 1200)}`;
     if (mode === 'facts') {
       const item = clip(body.item, 80);
       if (!item.trim()) return res.status(400).json({ error: 'Pick an item first.' });
-      const fkey = PFX + 'facts:' + norm(item);
+      const fkey = PFX + 'quiz:' + norm(item);
       const savedFacts = await kvGet(fkey);
-      if (savedFacts && savedFacts.facts) return res.status(200).json(savedFacts);
+      if (savedFacts && Array.isArray(savedFacts.qa) && savedFacts.qa.length) return res.status(200).json(savedFacts);
       // Ground the facts in a quick Google search (Serper) when the key is set
       let sources = '';
       if (process.env.SERPER_API_KEY) {
@@ -210,10 +216,11 @@ Existing items: ${clip((body.existing || []).join(', '), 1200)}`;
         } catch (e) { /* facts still work without search */ }
       }
       const user = sources
-        ? `Object: ${item}\n\nSearch results to base the facts on (use facts supported here, or that are very well established; skip anything doubtful):\n${clip(sources, 4000)}`
+        ? `Object: ${item}\n\nSearch results to base the quiz on (use facts supported here, or that are very well established; skip anything doubtful):\n${clip(sources, 4000)}`
         : `Object: ${item}`;
-      const fj = await callJSON(FAST_MODEL, FACTS_SYSTEM, user, 900);
-      if (fj && Array.isArray(fj.facts) && fj.facts.length) await kvSet(fkey, fj);
+      const fj = await callJSON(FAST_MODEL, FACTS_SYSTEM, user, 1800);
+      if (fj && Array.isArray(fj.qa)) fj.qa = fj.qa.filter(x => x && x.q && x.a).slice(0, 15);
+      if (fj && Array.isArray(fj.qa) && fj.qa.length) await kvSet(fkey, fj);
       return res.status(200).json(fj);
     }
 
