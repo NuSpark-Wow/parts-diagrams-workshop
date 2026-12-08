@@ -104,8 +104,12 @@ textarea{min-height:80px;resize:vertical}
 @keyframes sandBot{0%{transform:scaleY(0)}80%,100%{transform:scaleY(1)}}
 @keyframes stream{0%,78%{opacity:1}80%,100%{opacity:0}}
 .sandTop{transform-origin:22px 28px}.sandBot{transform-origin:22px 54px}
-.fact{max-width:440px;margin:0 auto 24px;padding:12px 14px;background:#fdf6e7;border:1.5px solid #ecd3a0;border-radius:12px;text-align:center;font-size:16px;line-height:1.5;min-height:76px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+.fact{max-width:460px;margin:0 auto 24px;padding:12px 14px;background:#fdf6e7;border:1.5px solid #ecd3a0;border-radius:12px;text-align:center;font-size:16px;line-height:1.5;min-height:104px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
 .fact .dyk{display:block;width:100%;font-family:'Roboto Slab',Georgia,serif;font-size:13px;color:var(--amberDark)}
+.fact .qq{display:block;width:100%;font-size:17px;font-weight:600;color:var(--navy)}
+.fact .hint{display:block;width:100%;font-size:12px;color:var(--muted);margin-top:4px}
+.fact .qsmall{display:block;width:100%;font-size:13px;color:var(--muted)}
+.fact .qa{display:block;width:100%;font-size:16px}
 @media (prefers-reduced-motion:no-preference){.fact.in{animation:fadein .5s ease}}
 @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
@@ -297,20 +301,44 @@ const ROOM_FACTS = {
  machines:['James Watt\'s improved steam engine helped power the Industrial Revolution.','Thomas Edison and Joseph Swan both made practical light bulbs around 1879 to 1880.','A single microchip can hold billions of tiny switches called transistors.','Archimedes said that with a long enough lever, he could move the world.'],
  any:['A fridge doesn\'t make cold. It moves heat out of the box.','Most machines are just a few simple machines working together.','Engineers often learn how things work by taking them apart.','Every part in a machine is there for a reason, even the tiny ones.']
 };
-const FACTS = {}; // per item, this visit only
+const FACTS = {}; // per item quiz, this visit only
+// Builds the sequence: starter facts, then each quiz question followed by its answer.
+function factSteps(list){
+  const steps=[];
+  list.forEach(x=>{
+    if(typeof x==='string') steps.push({kind:'fact',text:x});
+    else if(x&&x.q&&x.a){steps.push({kind:'q',q:x.q,a:x.a});steps.push({kind:'a',q:x.q,a:x.a})}
+  });
+  return steps;
+}
 function startFacts(boxId, item, roomId){
   const box=$(boxId); if(!box) return ()=>{};
-  let list=(FACTS[item]||ROOM_FACTS[roomId]||ROOM_FACTS.any).slice(), i=0, alive=true;
-  const showOne=()=>{const b=$(boxId);if(!alive||!b)return;b.classList.remove('in');void b.offsetWidth;b.innerHTML=`<span class="dyk">Did you know?</span> ${esc(list[i%list.length])}`;b.classList.add('in');i++};
-  showOne();
-  const timer=setInterval(()=>{if(!S.paused)showOne()},FACT_MS);
-  if(!FACTS[item]){
+  let steps=factSteps(FACTS[item]||ROOM_FACTS[roomId]||ROOM_FACTS.any), i=0, alive=true, usingQuiz=!!FACTS[item], lapped=false;
+  const render=()=>{
+    const b=$(boxId);if(!alive||!b)return;
+    if(i>=steps.length){i=0;lapped=true}
+    const st=steps[i];
+    b.classList.remove('in');void b.offsetWidth;
+    if(st.kind==='fact') b.innerHTML=`<span class="dyk">Did you know?</span> ${esc(st.text)}`;
+    else if(st.kind==='q') b.innerHTML=`<span class="dyk">Quick quiz${lapped?' (round two)':''}</span><span class="qq">${esc(st.q)}</span><span class="hint">Answer in a moment… or tap to see it now.</span>`;
+    else b.innerHTML=`<span class="dyk">Answer</span><span class="qsmall">${esc(st.q)}</span><span class="qa">${esc(st.a)}</span>`;
+    b.classList.add('in');b.style.cursor=st.kind==='q'?'pointer':'default';
+  };
+  const next=()=>{i++;render()};
+  box.onclick=()=>{const st=steps[i];if(st&&st.kind==='q'){restart();next()}};
+  render();
+  let timer=setInterval(()=>{if(!S.paused)next()},FACT_MS);
+  const restart=()=>{clearInterval(timer);timer=setInterval(()=>{if(!S.paused)next()},FACT_MS)};
+  const useQuiz=qa=>{if(!alive||usingQuiz)return;usingQuiz=true;
+    // finish the starter fact on screen, then switch to the quiz from the first question
+    steps=factSteps(qa);i=-1;};
+  if(FACTS[item]===undefined){
     api('/api/workshop',{mode:'facts',item}).then(j=>{
-      const f=(j.facts||[]).map(x=>String(x).slice(0,200)).filter(Boolean);
-      if(f.length){FACTS[item]=f;if(alive){list=f;i=0}}
+      const qa=(j.qa||[]).filter(x=>x&&x.q&&x.a).map(x=>({q:String(x.q).slice(0,160),a:String(x.a).slice(0,260)}));
+      if(qa.length){FACTS[item]=qa;useQuiz(qa)}
     }).catch(()=>{});
   }
-  return ()=>{alive=false;clearInterval(timer)};
+  return ()=>{alive=false;clearInterval(timer);const b=$(boxId);if(b)b.onclick=null};
 }
 let stopFactsFn=()=>{};
 
@@ -331,6 +359,7 @@ function show(v){S.view=v;['vHome','vRoom','vItem'].forEach(x=>$(x).classList.to
 async function api(path,payload,signal){
   const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal});
   let j={};try{j=await r.json()}catch(e){}
+  if(r.status===504) throw new Error('This one took too long to draw. Press Try again; it usually works on the second try.');
   if(!r.ok||j.error) throw new Error(j.error||('Request failed ('+r.status+')'));
   return j;
 }
@@ -438,7 +467,7 @@ async function openItem(name,roomId,subIdx,fromOwn){
   show('item');
   if(BUILT[name]){S.data=BUILT[name];S.texts=Object.assign({},BUILT[name].texts);renderItem(true);return}
   if(DIAGRAMS[name]){S.data=DIAGRAMS[name].data;S.texts=DIAGRAMS[name].texts;S.meta=DIAGRAMS[name].meta||{};renderItem(false);return}
-  $('itemBody').innerHTML=`<div class="table" style="margin-top:12px"><div class="paper">${hourglass('Drawing this one for the first time and labeling every part. This can take up to two minutes. After that, it opens instantly for everyone.')}<div class="fact" id="factBox" aria-live="polite"></div></div></div>`;
+  $('itemBody').innerHTML=`<div class="table" style="margin-top:12px"><div class="paper">${hourglass('Drawing this one for the first time and labeling every part. This can take a minute or two. After that, it opens instantly for everyone.')}<div class="fact" id="factBox" aria-live="polite"></div></div></div>`;
   stopFactsFn();stopFactsFn=startFacts('factBox',name,S.room||'any');
   S.ctrl=new AbortController();
   try{
