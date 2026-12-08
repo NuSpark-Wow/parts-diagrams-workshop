@@ -22,21 +22,34 @@ function originOk(req) {
 const VOICE = `You write for The Parts & Diagrams Workshop, part of Learn...Wow!. Readers range from about age 10 to adults, so use ONE level: clear, warm, and complete. Use the real terms (compressor, refrigerant, ventricle) and explain each one in plain English the first time, with the key term wrapped in <b></b>. No baby talk, no jargon without a definition. Use US spelling. Give temperatures in both °F and °C. Never use the word "free". Only state facts that are well established; if something varies by model or type, say so.`;
 
 async function callClaude(model, system, user, maxTokens) {
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
+  const send = async (withEffort) => fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       'x-api-key': process.env.ANTHROPIC_API_KEY,
       'anthropic-version': '2023-06-01'
     },
-    body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] })
+    body: JSON.stringify(Object.assign(
+      { model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] },
+      // low effort keeps "thinking" short, so the reply budget goes to the actual answer
+      withEffort ? { output_config: { effort: process.env.WORKSHOP_EFFORT || 'low' } } : {}
+    ))
   });
+  let r = await send(true);
+  if (r.status === 400) {
+    const t = await r.text();
+    if (/effort|output_config/i.test(t)) r = await send(false); // model doesn't take the effort setting
+    else throw new Error('AI error 400: ' + t.slice(0, 300));
+  }
   if (!r.ok) {
     const t = await r.text();
     throw new Error('AI error ' + r.status + ': ' + t.slice(0, 300));
   }
   const data = await r.json();
-  return (data.content || []).map(c => c.text || '').join('');
+  if (data.stop_reason === 'max_tokens') throw new Error('TOO_LONG: reply was cut off');
+  const text = (data.content || []).filter(c => c.type === 'text').map(c => c.text || '').join('');
+  if (!text.trim()) throw new Error('Empty reply (stop: ' + data.stop_reason + ', blocks: ' + (data.content || []).map(c => c.type).join(',') + ')');
+  return text;
 }
 
 function parseJSON(text) {
@@ -69,12 +82,18 @@ function clip(s, n) { return String(s || '').slice(0, n); }
 // Ask for JSON, and if the reply isn't clean JSON, ask once more with stricter wording
 async function callJSON(model, system, user, maxTokens) {
   const strict = '\n\nIMPORTANT: Your whole reply must be ONE valid JSON object, starting with { and ending with }. No words before or after it. Inside text values, use single quotes instead of double quotes.';
-  let text = '';
-  for (let attempt = 0; attempt < 2; attempt++) {
-    text = await callClaude(model, system + (attempt ? strict : ''), user + (attempt ? strict : ''), maxTokens);
-    try { return parseJSON(text); } catch (e) { /* try again */ }
+  // attempt 1: chosen model; attempt 2: same model, stricter; attempt 3: backup to the drawing model
+  const plan = [[model, false], [model, true]];
+  if (model !== MODEL) plan.push([MODEL, true]);
+  let last = '', skip = null;
+  for (const [m, isStrict] of plan) {
+    if (m === skip) continue;
+    try {
+      const text = await callClaude(m, system + (isStrict ? strict : ''), user + (isStrict ? strict : ''), maxTokens);
+      try { return parseJSON(text); } catch (e) { last = 'Reply was not JSON: ' + text.slice(0, 150); }
+    } catch (e) { last = String(e.message || e); if (last.startsWith('TOO_LONG')) skip = m; }
   }
-  throw new Error('Reply was not JSON: ' + text.slice(0, 200));
+  throw new Error(last);
 }
 
 const DIAGRAM_SYSTEM = `${VOICE}
@@ -98,15 +117,13 @@ Rules:
 - "chain" lists, in order, the parts that work one after another (what each needs before it can work, and what happens next because it worked). Keep the chain INSIDE the object: it starts where the object meets the outside world (a plug, a charged battery, light, food going in) and does not go further upstream. Parts that help but are not in the sequence (a case, a seal, a frame) are left out of "chain" but still listed in "parts". If the object has no real sequence, put the 3 to 6 parts that best show cause and effect in "chain".
 - 1 view. Add a second view only if the object truly cannot be understood without it (rare).
 - Each svg: viewBox="0 0 400 400", no width or height attributes, xmlns="http://www.w3.org/2000/svg".
-- STYLE: draw it like a detailed museum or DK-book cutaway illustration, not a simple icon. Make the drawing big, filling most of the 400 x 400 space with a little margin.
-  * Show a true CUTAWAY: part of the outer shell is cut open so the inside parts are visible in place, with the cut edge drawn as a slightly darker band so it reads as a cut.
-  * Accurate proportions and real-world colors (metals in grays and silvers, copper wire in orange-brown, plastics in the object's real colors, skin and tissue tones for bodies, natural greens and browns for plants).
-  * Depth: give every main shape 2 or 3 tones of its color (a base, a darker shadow side, a lighter highlight strip or edge). Up to 8 <linearGradient> definitions inside <defs> are allowed for rounded or metal surfaces; flat tones for everything else.
-  * Detail that makes it feel real: screws and bolts, wires, gear teeth, vents and grilles, coils, ridges, seams, textures (bark lines, veins, cell membranes), small highlights. Parts inside should look like what they are (a motor shows its coil windings and shaft, a gear shows teeth).
-  * Thin dark outlines (stroke-width 0.75 to 1.5) in a darker shade of each part's color, not pure black everywhere.
-  * A soft pale background (one or two very light shapes) so the object stands out.
-  * Use roughly 120 to 220 elements. Keep each path reasonable; no giant noise or random scribbles.
-  * Keep the SVG text COMPACT so it draws fast: whole numbers only (no decimals), no line breaks or indentation inside the svg string, short gradient ids (g1, g2), and simple path commands.
+- STYLE: a clear, attractive textbook cutaway, richer than an icon but quick to draw.
+  * Fill most of the 400 x 400 space. Accurate proportions and real-world colors (metals in grays, copper in orange-brown, plastics in the object's real colors, natural tones for bodies and plants).
+  * Show a CUTAWAY where the object has hidden insides: part of the shell cut open so the inside parts show in place, with the cut edge as a darker band.
+  * Depth with 2 tones per main shape (base plus a darker shadow side or lighter highlight strip). Up to 4 <linearGradient> definitions inside <defs> for rounded or metal surfaces.
+  * A few telling details (screws, wires, gear teeth, vents, coil windings, veins), not hundreds.
+  * Thin outlines (stroke-width 1) in a darker shade of each part's color. One very light background shape.
+  * About 90 to 150 elements total. Keep the SVG COMPACT: whole numbers only, no line breaks or indentation inside the svg string, short ids (g1, g2).
   * NO <text> elements, NO scripts, NO images, NO filters, NO masks, NO <use>.
 - Wrap all the shapes of each part in <g id="p1">...</g> using the part id, so tapping and highlighting works. Every part in "parts" must have its own group in at least one view.
 - badges: one per part shown in that view, at a spot next to the part (not covering it), inside x 16-384 and y 16-384, and at least 24 units apart from each other.
@@ -160,7 +177,7 @@ module.exports = async (req, res) => {
         const meta = await kvGet(PFX + 'meta:' + norm(item));
         return res.status(200).json(Object.assign({}, saved.data, { _meta: { saved: true, approved: !!(meta && meta.approved) } }));
       }
-      const d = await callJSON(MODEL, DIAGRAM_SYSTEM, `Draw: ${item}.${where}`, 14000);
+      const d = await callJSON(MODEL, DIAGRAM_SYSTEM, `Draw: ${item}.${where}`, 16000);
       if (!d.error && Array.isArray(d.parts) && d.parts.length && Array.isArray(d.views) && d.views.length && d.views[0].svg) {
         await kvSet(key, { item, data: d });
         await kvSet(PFX + 'meta:' + norm(item), { item: d.name || item, approved: false, created: Date.now() });
@@ -179,7 +196,7 @@ Part after it in the chain: ${clip(body.next || 'none', 80)}`;
       const key = PFX + 'part:' + norm(body.item) + ':' + norm(body.part);
       const saved = await kvGet(key);
       if (saved) return res.status(200).json(saved);
-      const j = await callJSON(FAST_MODEL, PART_SYSTEM, user, 3000);
+      const j = await callJSON(FAST_MODEL, PART_SYSTEM, user, 5000);
       if (j && j.bigPicture && j.does) await kvSet(key, j);
       return res.status(200).json(j);
     }
@@ -188,7 +205,7 @@ Part after it in the chain: ${clip(body.next || 'none', 80)}`;
       const user = `Room: ${clip(body.room, 60)}
 Subtopic: ${clip(body.sub, 60)}
 Existing items: ${clip((body.existing || []).join(', '), 1200)}`;
-      return res.status(200).json(await callJSON(FAST_MODEL, MORE_SYSTEM, user, 400));
+      return res.status(200).json(await callJSON(FAST_MODEL, MORE_SYSTEM, user, 1500));
     }
 
     if (mode === 'facts') {
@@ -218,7 +235,7 @@ Existing items: ${clip((body.existing || []).join(', '), 1200)}`;
       const user = sources
         ? `Object: ${item}\n\nSearch results to base the quiz on (use facts supported here, or that are very well established; skip anything doubtful):\n${clip(sources, 4000)}`
         : `Object: ${item}`;
-      const fj = await callJSON(FAST_MODEL, FACTS_SYSTEM, user, 1800);
+      const fj = await callJSON(FAST_MODEL, FACTS_SYSTEM, user, 4000);
       if (fj && Array.isArray(fj.qa)) fj.qa = fj.qa.filter(x => x && x.q && x.a).slice(0, 15);
       if (fj && Array.isArray(fj.qa) && fj.qa.length) await kvSet(fkey, fj);
       return res.status(200).json(fj);
@@ -231,7 +248,7 @@ Existing items: ${clip((body.existing || []).join(', '), 1200)}`;
 Its parts: ${clip((body.parts || []).join(', '), 600)}
 Part the learner is looking at: ${clip(body.part || 'none', 80)}
 Question: ${q}`;
-      return res.status(200).json(await callJSON(FAST_MODEL, ASK_SYSTEM, user, 900));
+      return res.status(200).json(await callJSON(FAST_MODEL, ASK_SYSTEM, user, 2500));
     }
 
     return res.status(400).json({ error: 'Unknown mode' });
