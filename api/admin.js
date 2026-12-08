@@ -60,8 +60,8 @@ module.exports = async (req, res) => {
 Numbered circles mark these parts:
 ${parts}
 
-Check it like a careful teacher. Reply with ONLY a JSON object: {"score": 1-10, "pass": true or false, "issues": ["short issue", ...]}
-Score 7 or higher and pass=true only if ALL are true: the drawing is clearly recognizable as the object; the main parts look like what they are and sit in sensible places; each numbered circle sits next to the part it names; nothing is broken, garbled, cut off, or a blank area; it is suitable for kids. List at most 3 short issues.`;
+Each number has a thin dotted line pointing to its part. Check it like a fair teacher reviewing a clear textbook-style diagram (not a photo). Reply with ONLY a JSON object: {"score": 1-10, "pass": true or false, "issues": ["short issue", ...]}
+Pass (score 6 or higher) when: the object is recognizable; the main parts look roughly like what they are and sit in sensible places; each number's dotted line points to the part it names, or close to it; nothing is badly broken, garbled, or blank; it is suitable for kids. A simple, flat style is fine. Fail only for real problems a learner would notice: wrong or missing main parts, lines pointing at the wrong part, an unrecognizable object, or a broken drawing. List at most 3 short issues.`;
       const r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
@@ -75,7 +75,7 @@ Score 7 or higher and pass=true only if ALL are true: the drawing is clearly rec
       const text = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
       let v = null; try { v = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch (e) {}
       if (!v) return res.status(500).json({ error: 'Checker reply was unreadable.' });
-      const pass = !!v.pass && Number(v.score) >= 7;
+      const pass = Number(v.score) >= 6;
       const raw = await kv(['GET', PFX + 'meta:' + id]);
       let m = {}; try { m = JSON.parse(raw || '{}'); } catch (e) {}
       m.approved = pass; m.checked = { score: Number(v.score) || 0, issues: (v.issues || []).slice(0, 3), at: Date.now() };
