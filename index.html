@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Parts & Diagrams Workshop | Learn...Wow!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+:root{--peg:#e6d6b5;--wood:#7a4e2b;--navy:#0f2c4c;--blue:#1d5fa3;--line:#3b78b8;--paper:#fbfaf5;--amber:#f2a93b;--amberDark:#8a5208;--ink:#1d2733;--muted:#5b6672;--ok:#2f7d4f;--bad:#b23a2e}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);font-size:16px;line-height:1.6;background:var(--peg) radial-gradient(circle,rgba(70,45,20,.22) 2px,transparent 2.6px) 0 0/22px 22px}
+h1,h2,h3{font-family:'Roboto Slab',Georgia,serif;line-height:1.25;margin:0}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1.5px solid #c9b48c;background:#fffaf0;color:var(--ink);padding:8px 14px;min-height:40px}
+button:hover{border-color:var(--wood)}
+button.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.primary:hover{background:#163d68}
+button.amber{background:var(--amber);border-color:#d68f22;color:#3a2302;font-weight:600}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+.banner{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.tile{aspect-ratio:1/1;border-radius:12px;background:var(--navy);background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:14px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#cfe3ff;border:2px solid #24507f}
+.tile i{font-size:34px}
+.tile span{font-size:11px;margin-top:4px;text-align:center;padding:0 4px;line-height:1.2}
+.head{background:var(--paper);border-radius:14px;padding:16px 18px;border:2px solid #d8c69f;box-shadow:0 2px 0 #c9b48c}
+.head h1{font-size:28px;color:var(--navy)}
+.head p{margin:6px 0 0;color:var(--muted)}
+.controls{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.controls button{font-size:14px;padding:6px 12px;min-height:36px}
+.section{margin-top:14px}
+.doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.door{position:relative;text-align:left;background:var(--paper);border:2px solid #d8c69f;border-radius:14px;padding:22px 14px 14px;box-shadow:0 3px 0 #c9b48c}
+.door:before{content:"";position:absolute;top:8px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#9a6b40;box-shadow:inset 0 -2px 0 #6b4424}
+.door i{font-size:30px;color:var(--blue)}
+.door h3{font-size:17px;margin:6px 0 4px}
+.door small{display:block;color:var(--muted);font-size:13px;line-height:1.45}
+.panel{background:var(--paper);border:2px solid #d8c69f;border-radius:14px;padding:16px;margin-top:14px}
+.crumb{font-size:14px;color:var(--muted);margin-bottom:6px}
+.crumb a{color:var(--blue);cursor:pointer;text-decoration:underline}
+.sub h3{font-size:18px;color:var(--navy);margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+.items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.item{text-align:left;font-size:15px;background:#fff;border:1.5px solid #d9cfba;padding:10px 12px}
+.item .tag{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.tag.built{background:#e3f1e8;color:#1f5e39}
+.tag.new{background:#fdf0d8;color:var(--amberDark)}
+.more{margin-top:8px;font-size:14px}
+label.lbl{font-weight:600;display:block;margin-bottom:2px}
+.example{font-size:13px;color:var(--muted);margin-bottom:6px}
+input[type=text],textarea{width:100%;font:inherit;border:1.5px solid #cdbf9f;border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
+textarea{min-height:80px;resize:vertical}
+.tools{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.tools button{font-size:13px;padding:4px 10px;min-height:32px}
+.err{color:var(--bad);font-size:13px;margin-top:4px;min-height:1px}
+.wordbox{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;padding:8px;border:1.5px dashed #cdbf9f;border-radius:10px;background:#fff}
+.wordbox button{font-size:13px;padding:2px 8px;min-height:28px;background:#fff3f1;border-color:#e7b8b1}
+.table{background:var(--navy);background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:18px 18px;border-radius:14px;padding:12px;border:3px solid #24507f}
+.paper{background:#fff;border-radius:8px;padding:8px;position:relative}
+.views{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.views button{font-size:13px;padding:4px 10px;min-height:32px;background:#e9f1fb;border-color:#b9d0ea;color:var(--navy)}
+.views button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.dg{max-width:520px;margin:0 auto}
+.dg svg{width:100%;height:auto;display:block}
+.dg [data-part]{cursor:pointer}
+.dg g.hl>*{stroke:var(--amber)!important;stroke-width:3px!important}
+.bdg{cursor:pointer}
+.bdg circle{fill:#fac775;stroke:#854f0b;stroke-width:1}
+.bdg.on circle{fill:var(--amber);stroke:#3a2302;stroke-width:2}
+.bdg text{font:600 12px Inter,sans-serif;fill:#412402}
+.flow{stroke-dasharray:6 5}
+@media (prefers-reduced-motion:no-preference){.run .flow{animation:fl 1s linear infinite}.run .spin{animation:sp 1.2s linear infinite}}
+@keyframes fl{to{stroke-dashoffset:-11}}
+@keyframes sp{to{transform:rotate(360deg)}}
+.spin{transform-origin:110px 82px}
+.note{font-size:12px;color:#cfe3ff;margin-top:8px;text-align:center}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-top:14px;align-items:start}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.chip{text-align:left;font-size:14px;padding:6px 10px;min-height:36px;background:#fff}
+.chip.on{border-color:var(--amber);background:#fff6e6}
+.loop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:10px 0}
+.st{font-size:12px;padding:4px 8px;border-radius:8px;background:#fff;color:var(--muted);border:1px solid #e2d8c3}
+.st.on{background:#fdf0d8;color:var(--amberDark);border-color:#e9b866;font-weight:600}
+.card{background:#fff;border:1.5px solid #e2d8c3;border-radius:12px;padding:14px}
+.card h2{font-size:20px;color:var(--navy);margin-bottom:4px}
+.row{padding:10px 0;border-top:1px solid #eee5d3;font-size:15px;line-height:1.65}
+.row .k{display:block;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--blue);margin-bottom:2px}
+.levels{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.levels button{font-size:13px;padding:4px 10px;min-height:32px}
+.levels button.on{border-color:var(--blue);color:var(--blue);background:#eef5fd}
+.nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.nav button{font-size:13px;padding:4px 10px;min-height:32px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.badge{display:inline-block;font-size:12px;border-radius:8px;padding:2px 8px;margin-left:6px;vertical-align:middle;font-family:Inter,sans-serif;font-weight:600}
+.badge.built{background:#e3f1e8;color:#1f5e39}
+.badge.live{background:#e9f1fb;color:#174a80}
+.warnline{font-size:13px;color:var(--muted);margin-top:6px}
+.realimg img{width:100%;border-radius:10px;display:block;margin-top:10px}
+.realimg .cap{font-size:12px;color:var(--muted);margin-top:4px}
+.wait{display:flex;flex-direction:column;align-items:center;gap:10px;padding:30px 10px;text-align:center;color:var(--muted)}
+.hg{width:44px;height:60px}
+@media (prefers-reduced-motion:no-preference){.hg{animation:hgflip 2.4s ease-in-out infinite}.hg .sandTop{animation:sandTop 2.4s linear infinite}.hg .sandBot{animation:sandBot 2.4s linear infinite}.hg .stream{animation:stream 2.4s linear infinite}}
+@keyframes hgflip{0%,80%{transform:rotate(0)}100%{transform:rotate(180deg)}}
+@keyframes sandTop{0%{transform:scaleY(1)}80%,100%{transform:scaleY(0)}}
+@keyframes sandBot{0%{transform:scaleY(0)}80%,100%{transform:scaleY(1)}}
+@keyframes stream{0%,78%{opacity:1}80%,100%{opacity:0}}
+.sandTop{transform-origin:22px 28px}.sandBot{transform-origin:22px 54px}
+.fact{max-width:440px;margin:0 auto 24px;padding:12px 14px;background:#fdf6e7;border:1.5px solid #ecd3a0;border-radius:12px;text-align:center;font-size:16px;line-height:1.5;min-height:76px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+.fact .dyk{display:block;width:100%;font-family:'Roboto Slab',Georgia,serif;font-size:13px;color:var(--amberDark)}
+@media (prefers-reduced-motion:no-preference){.fact.in{animation:fadein .5s ease}}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
+.toast.show{opacity:1}
+.answer{margin-top:10px;background:#f6fafe;border:1px solid #cfe0f2;border-radius:10px;padding:12px;font-size:15px}
+.hidden{display:none!important}
+.foot{font-size:12px;color:#5b4a33;text-align:center;margin:20px 0 8px}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}.doors,.items{grid-template-columns:repeat(2,minmax(0,1fr))}.banner{grid-template-columns:repeat(4,minmax(0,1fr))}.head h1{font-size:23px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="banner" id="banner" aria-hidden="true"></div>
+
+  <div class="head">
+    <h1>The Parts & Diagrams Workshop</h1>
+    <p>Take things apart, see what every piece does, and follow the chain from one part to the next until the whole thing makes sense.</p>
+  </div>
+
+  <div class="controls" role="group" aria-label="Tool controls">
+    <button id="cStop"><i class="ti ti-player-stop" aria-hidden="true"></i> Stop</button>
+    <button id="cPause"><i class="ti ti-player-pause" aria-hidden="true"></i> Pause</button>
+    <button id="cRestart"><i class="ti ti-refresh" aria-hidden="true"></i> Restart</button>
+    <button id="cClose"><i class="ti ti-x" aria-hidden="true"></i> Close</button>
+    <button id="cHome"><i class="ti ti-home" aria-hidden="true"></i> Back to Start</button>
+  </div>
+
+  <!-- HOME -->
+  <section id="vHome">
+    <div class="section">
+      <h2 style="font-size:20px;color:var(--navy);margin-bottom:10px">Pick a room on the pegboard</h2>
+      <div class="doors" id="doors"></div>
+    </div>
+    <div class="panel" id="ownHome"></div>
+  </section>
+
+  <!-- ROOM -->
+  <section id="vRoom" class="hidden">
+    <div class="panel">
+      <div class="crumb"><a data-go="home">Workshop</a> › <span id="roomCrumb"></span></div>
+      <h2 id="roomTitle" style="font-size:24px;color:var(--navy)"></h2>
+      <div id="subs"></div>
+    </div>
+    <div class="panel" id="ownRoom"></div>
+  </section>
+
+  <!-- ITEM -->
+  <section id="vItem" class="hidden">
+    <div class="panel">
+      <div class="crumb"><a data-go="home">Workshop</a> › <a data-go="room" id="itemRoomLink"></a> › <span id="itemCrumb"></span></div>
+      <h2 id="itemTitle" style="font-size:24px;color:var(--navy)"></h2>
+      <div id="itemNotes" class="warnline"></div>
+      <div id="itemBody"></div>
+    </div>
+  </section>
+
+  <div class="foot">Learn...Wow! · AI-drawn diagrams can contain mistakes, so double-check anything important.</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- DATA ---------- */
+const ROOMS = [
+ {id:'home',name:'Home and Appliances',icon:'ti-fridge',subs:[
+  {name:'Kitchen',items:['Refrigerator','Dishwasher','Microwave','Toaster','Blender','Coffee Maker','Oven','Garbage Disposal']},
+  {name:'Bathroom',items:['Toilet','Shower Faucet','Sink Drain','Hair Dryer','Electric Toothbrush','Electric Razor','Exhaust Fan','Bathroom Scale']},
+  {name:'Laundry and Cleaning',items:['Washing Machine','Dryer','Vacuum Cleaner','Robot Vacuum','Steam Iron','Sewing Machine','Carpet Cleaner','Steam Mop']},
+  {name:'Heating, Cooling and Safety',items:['Furnace','Water Heater','Air Conditioner','Thermostat','Ceiling Fan','Space Heater','Smoke Detector','Fire Extinguisher']}]},
+ {id:'tools',name:'Hardware and Tools',icon:'ti-hammer',subs:[
+  {name:'Power Tools',items:['Cordless Drill','Impact Driver','Nail Gun','Circular Saw','Jigsaw','Sander','Angle Grinder','Heat Gun']},
+  {name:'Yard',items:['Lawn Mower','String Trimmer','Hedge Trimmer','Chainsaw','Leaf Blower','Snow Blower','Power Washer','Sprinkler']},
+  {name:'Hand Tools',items:['Tape Measure','Level','Socket Wrench','Adjustable Wrench','Staple Gun','Caulk Gun','Bench Vise','Utility Knife']},
+  {name:'Locks and Electrical',items:['Padlock','Combination Lock','Door Lock','Doorbell','Light Switch','Circuit Breaker','Extension Cord','Garage Door Opener']}]},
+ {id:'vehicles',name:'Vehicles',icon:'ti-plane',subs:[
+  {name:'Road',items:['Car Engine','Car Brakes','Transmission','Electric Car','Motorcycle','Bicycle','Scooter','Tractor']},
+  {name:'Air',items:['Airplane Cockpit','Jet Engine','Propeller Engine','Helicopter','Glider','Drone','Hot Air Balloon','Parachute']},
+  {name:'Water',items:['Submarine','Sailboat','Speedboat','Outboard Motor','Jet Ski','Kayak','Scuba Gear','Life Jacket']},
+  {name:'Space',items:['Rocket','Space Capsule','Lunar Lander','Space Suit','Space Toilet','Mars Rover','Satellite','Space Telescope']}]},
+ {id:'body',name:'The Human Body',icon:'ti-heartbeat',subs:[
+  {name:'Organs',items:['Heart','Lungs','Brain','Stomach','Liver','Kidney','Small Intestine','Bladder']},
+  {name:'Senses',items:['Eye','Ear','Nose','Tongue','Fingertip','Vocal Cords','Tear Gland','Inner Ear Balance']},
+  {name:'Movement',items:['Hand','Foot','Spine','Muscle','Shoulder Joint','Elbow','Hip Joint','Knee Joint']},
+  {name:'Outside',items:['Skin','Hair','Fingernail','Tooth','Jaw','Sweat Gland','Goosebumps','Healing Cut']}]},
+ {id:'nature',name:'Nature',icon:'ti-leaf',subs:[
+  {name:'Plants',items:['Flower','Sunflower','Leaf','Roots','Seed','Tree Trunk','Corn Plant','Venus Flytrap']},
+  {name:'Animals',items:['Fish','Frog','Octopus','Insect','Butterfly','Spider','Bird Wing','Feather']},
+  {name:'Shells and Homes',items:['Egg','Seashell','Snail','Turtle Shell',"Bird's Nest",'Beehive','Ant Hill','Spiderweb']},
+  {name:'Fungi and Growth',items:['Mushroom','Moss','Cactus','Coral','Acorn','Pinecone','Apple','Coconut']}]},
+ {id:'tiny',name:'Tiny World',icon:'ti-dna',subs:[
+  {name:'Cells',items:['Animal Cell','Plant Cell','Red Blood Cell','White Blood Cell','Nerve Cell','Muscle Cell','Skin Cell','Stem Cell']},
+  {name:'Microbes',items:['Bacterium','Virus','Yeast','Mold','Algae','Amoeba','Paramecium','Tardigrade']},
+  {name:'Inside the Cell',items:['Cell Nucleus','Cell Membrane','Mitochondria','Ribosome','DNA','RNA','Gene','Chromosome']},
+  {name:'Matter',items:['Atom','Water Molecule','Salt Crystal','Sugar Crystal','Snowflake Crystal','Diamond','Sand Grain','Soap Bubble']}]},
+ {id:'science',name:'Science Instruments',icon:'ti-microscope',subs:[
+  {name:'Seeing',items:['Microscope','Magnifying Glass','Telescope','Binoculars','Periscope','Camera','Film Projector','Kaleidoscope']},
+  {name:'Measuring',items:['Thermometer','Barometer','Anemometer','Rain Gauge','Kitchen Scale','Mechanical Watch','Hourglass','Metronome']},
+  {name:'Medical',items:['Stethoscope','Blood Pressure Cuff','Pulse Oximeter','Hearing Aid','Inhaler','Eyeglasses','Dental Braces','Wheelchair']},
+  {name:'Light and Direction',items:['Compass','GPS Receiver','Sundial','Prism','Laser Pointer','Flashlight','Night Vision Goggles','Eclipse Glasses']}]},
+ {id:'machines',name:'Machines, Power and Tech',icon:'ti-settings',subs:[
+  {name:'Simple Machines',items:['Lever','Wheel and Axle','Pulleys','Gears','Screw','Wedge','Car Jack','Catapult']},
+  {name:'Engines and Motors',items:['Steam Engine','Electric Motor','Electric Fan','Conveyor Belt','Cuckoo Clock','Music Box','Wind-Up Toy','Record Player']},
+  {name:'Energy',items:['Battery','Power Bank','Light Bulb','LED','Plug and Outlet','Generator','Solar Panel','Wind Turbine']},
+  {name:'Gadgets',items:['Smartphone','Laptop','Microchip','Smartwatch','Headphones','Game Controller','TV Remote','Digital Camera']}]}
+];
+
+/* Built-in diagrams (hand-checked). More can be added here over time. */
+const BUILT = {};
+BUILT['Refrigerator'] = {
+ name:'Refrigerator',
+ bigIdea:`A fridge doesn't make cold. It <b>moves heat</b> out of the box and into your kitchen, over and over. Six parts work together as a loop to do it, and two more help them. Tap any part, or press Play the chain, to follow the heat out of your food and out the back.`,
+ chain:['th','co','cd','ex','ev','fa'],
+ steps:['Switch on','Squeeze','Dump the heat','Get cold','Soak up heat','Spread the cold'],
+ parts:[
+  {id:'th',name:'Thermostat'},{id:'co',name:'Compressor'},{id:'cd',name:'Condenser coils'},{id:'ex',name:'Expansion valve'},
+  {id:'ev',name:'Evaporator coils'},{id:'fa',name:'Fan'},{id:'se',name:'Door seal'},{id:'re',name:'Refrigerant'}],
+ views:[{name:'Side cutaway',animated:true,badges:[{id:'th',x:140,y:161},{id:'co',x:170,y:352},{id:'cd',x:314,y:240},{id:'ex',x:318,y:101},{id:'ev',x:176,y:78},{id:'fa',x:142,y:66},{id:'se',x:46,y:180},{id:'re',x:234,y:236}],
+ svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 400"><rect x="60" y="20" width="200" height="360" rx="8" fill="#D3D1C7" stroke="#5F5E5A" stroke-width="0.5"/><rect x="72" y="32" width="176" height="98" rx="4" fill="#B5D4F4"/><rect x="72" y="142" width="176" height="182" rx="4" fill="#E6F1FB"/><line x1="72" y1="204" x2="248" y2="204" stroke="#85B7EB" stroke-width="2"/><line x1="72" y1="264" x2="248" y2="264" stroke="#85B7EB" stroke-width="2"/><rect x="72" y="332" width="176" height="40" rx="4" fill="#B4B2A9"/><g id="re"><path class="flow" d="M238 352 H270" fill="none" stroke="#D85A30" stroke-width="3"/><path class="flow" d="M270 150 V130 H292 V106" fill="none" stroke="#BA7517" stroke-width="2"/><path class="flow" d="M292 96 V27 H190 V42" fill="none" stroke="#BA7517" stroke-width="2"/><path class="flow" d="M236 114 H252 V345 H238" fill="none" stroke="#378ADD" stroke-width="3"/></g><g id="se"><rect x="60" y="24" width="7" height="300" fill="#444441"/></g><g id="th"><rect x="92" y="152" width="34" height="18" rx="3" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><circle cx="109" cy="161" r="5" fill="#888780"/></g><g id="fa"><circle cx="110" cy="82" r="16" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><g class="spin"><path d="M110 82 L110 69 M110 82 L121 89 M110 82 L99 89" stroke="#444441" stroke-width="3" fill="none" stroke-linecap="round"/></g></g><g id="ev"><polyline points="190,42 236,42 236,54 190,54 190,66 236,66 236,78 190,78 190,90 236,90 236,102 190,102 190,114 236,114" fill="none" stroke="#185FA5" stroke-width="3"/></g><g id="co"><rect x="186" y="338" width="52" height="28" rx="10" fill="#444441"/></g><g id="cd"><polyline points="270,150 292,150 292,170 270,170 270,190 292,190 292,210 270,210 270,230 292,230 292,250 270,250 270,270 292,270 292,290 270,290 270,310 292,310 292,330 270,330 270,350 292,350" fill="none" stroke="#D85A30" stroke-width="3"/></g><g id="ex"><rect x="284" y="96" width="16" height="10" rx="2" fill="#EF9F27" stroke="#854F0B" stroke-width="0.5"/></g></svg>`}],
+ texts:{
+ th:{bigPicture:`The <b>thermostat</b> is the decision-maker for the whole fridge. It decides when the cooling loop runs and when it rests. That keeps food at a safe temperature: at or below 40°F (4°C) in the fridge and 0°F (-18°C) in the freezer. It also saves electricity, because the system only works when it has to.`,
+  needs:`It needs the air inside to warm up past the temperature you set. That happens every time the door opens, when warm groceries go in, or slowly as heat leaks through the walls. It also needs a small amount of electricity to run its sensor. Until the air gets warm enough, it simply waits.`,
+  does:{standard:`The thermostat is the fridge's temperature switch. It constantly checks how warm the air inside is. When the air gets a few degrees too warm, it flips on and sends power to the compressor. When the air is cold enough again, it flips off and the system rests.`,
+   simple:`It's a switch that watches the temperature. Too warm? It turns the cooling on. Cold enough? It turns it off.`,
+   detail:`A <b>sensor</b>, either a small gas-filled probe or an electronic chip called a <b>thermistor</b>, measures the air temperature. When it climbs a few degrees above your setting, the thermostat closes an electrical circuit that powers the compressor. When the air is cold enough, it opens the circuit and the system rests. That on-off rhythm is called <b>cycling</b>, and a healthy fridge cycles many times a day. The small gap between the "on" and "off" temperatures keeps the compressor from flicking on and off every few seconds.`},
+  then:`Power flows to the compressor, and you hear the fridge hum to life. That starts the whole cooling loop moving. The thermostat keeps watching the whole time. Once the inside is cold enough, it shuts everything off again.`,
+  ifBroke:`If it gets stuck on, the compressor runs nonstop and can freeze the food in the fridge section. If it gets stuck off, the compressor never starts and food slowly warms and spoils. Either way, the rest of the fridge may be perfectly fine. That's why the thermostat is one of the first things a repair person checks.`},
+ co:{bigPicture:`The <b>compressor</b> is the heart of the fridge. It's the only part that pushes the refrigerant around the loop. Every other part depends on that flow, so without the compressor, nothing else can do its job. It's also the part that uses the most electricity.`,
+  needs:`It needs power, which the thermostat sends when the inside gets too warm. It also needs <b>refrigerant</b> gas coming back from the freezer coils, which has just soaked up heat from your food. That gas arrives cool and at low pressure. The compressor sits in a sealed metal shell, so it needs air around it to stay cool itself.`,
+  does:{standard:`The compressor is a pump that squeezes the refrigerant gas into a much smaller space. Squeezing a gas makes it hotter, the same way a bike pump gets warm when you use it. This turns cool gas into hot, high-pressure gas. That hot gas is now hotter than your kitchen, which is exactly what the next step needs.`,
+   simple:`It squeezes the gas, and squeezed gas gets hot. Think of a bike pump warming up as you pump.`,
+   detail:`An electric motor drives a piston, or in some models a spinning part, that raises the gas's <b>pressure</b> several times over. Packing the molecules closer together raises their temperature well above room temperature. That matters because heat only flows from hot to cold, so the gas must be hotter than the kitchen to give its heat away. The compressor is the hum you hear when the fridge kicks on. Newer <b>inverter</b> compressors can run at different speeds instead of just on and off, which saves energy and runs quieter.`},
+  then:`Hot, high-pressure gas is pushed out into the condenser coils. The flow it creates carries refrigerant through every other part of the loop. As long as the compressor runs, the loop keeps turning. When the thermostat says it's cold enough, the compressor stops and so does the flow.`,
+  ifBroke:`If the compressor fails, nothing moves. The refrigerant just sits in the tubes, and the fridge becomes an insulated box that slowly warms to room temperature. You might hear clicking with no hum, or nothing at all. A compressor is usually the most expensive part to replace, so sometimes people buy a new fridge instead.`},
+ cd:{bigPicture:`The <b>condenser coils</b> are the exit door for heat. A fridge doesn't make cold; it moves heat from inside the box to the outside. This is where all that heat finally leaves, into your kitchen. If the heat can't get out here, the whole system stops working well.`,
+  needs:`They need hot, high-pressure gas from the compressor. They also need air moving around them so the heat has somewhere to go. In many fridges, a small fan underneath helps push air across them. Space behind the fridge and clean coils both make a big difference.`,
+  does:{standard:`The condenser coils are long, winding metal tubes on the back or bottom of the fridge. The hot gas flows through them and gives its heat away to the cooler kitchen air. As it loses heat, the gas turns back into a liquid. That's why the back or bottom of a fridge feels warm.`,
+   simple:`They let the heat out into the room, and the gas cools into a liquid. That's why the back of a fridge feels warm.`,
+   detail:`Heat always moves from hotter to cooler, and the gas leaving the compressor is hotter than the room. Heat flows out through the metal walls of the coils and the thin fins attached to them, which add extra surface area. Losing heat makes the gas <b>condense</b> into a liquid, like steam turning into drops on a cold bathroom mirror. Changing from gas to liquid releases a lot of heat, which is why this step dumps so much of it. The coils are made of metals like copper or aluminum because they move heat quickly.`},
+  then:`Warm liquid refrigerant, still under high pressure, flows on to the expansion valve. The heat that came out of your food is now in the kitchen air. The refrigerant is ready to be made cold again. This sets up the big temperature drop in the next step.`,
+  ifBroke:`If dust, pet hair or a wall too close blocks the coils, heat gets trapped. The fridge runs longer and longer, uses more electricity, and still struggles to stay cold. Over time, the extra work can wear out the compressor. Cleaning the coils once or twice a year is one of the easiest ways to help a fridge last.`},
+ ex:{bigPicture:`The <b>expansion valve</b> is the dividing line of the loop. Everything before it is the warm, high-pressure side, and everything after it is the cold, low-pressure side. It's what turns warm liquid into something cold enough to chill a freezer. Small part, giant job.`,
+  needs:`It needs warm liquid refrigerant under high pressure from the condenser coils. That pressure, built up by the compressor, is what pushes the liquid through. It also needs the opening to stay clear, because even a tiny clog can block it. If the coils before it didn't cool the refrigerant enough, it won't get as cold afterward.`,
+  does:{standard:`The expansion valve lets the liquid through a tiny opening. In many fridges it's actually a very thin, long tube called a <b>capillary tube</b>. As the liquid squeezes through, its pressure drops suddenly, and it starts to boil and gets very cold, well below freezing. It's the moment the refrigerant switches from warm to cold.`,
+   simple:`A tiny opening that makes the liquid suddenly very cold. Pressure drops, and the cold arrives.`,
+   detail:`Forcing liquid through a narrow passage drops its pressure sharply on the other side. At that lower pressure, the refrigerant's boiling point falls far below freezing, so it starts boiling immediately. Boiling uses up heat, and the refrigerant takes that heat from itself, so its temperature plunges. It's the same reason spray from an aerosol can feels icy on your skin. Fridges usually use a simple capillary tube with no moving parts, while bigger systems like home air conditioners often use an adjustable valve.`},
+  then:`A cold mix of liquid and gas flows into the evaporator coils inside the freezer. Now the refrigerant is colder than anything in the fridge. That means heat from the food and air will flow into it. The real cooling is about to happen.`,
+  ifBroke:`If it clogs, the refrigerant can't get through to the freezer. The compressor keeps running, but there's little or no cooling. You might see frost in odd spots or hear the fridge running constantly. Because it's part of the sealed system, fixing it takes a trained technician.`},
+ ev:{bigPicture:`The <b>evaporator coils</b> are where the cooling actually happens. Every other part in the loop exists to get cold refrigerant here and then carry the heat away afterward. This is the spot where heat leaves your food and enters the refrigerant. If you only remember one part, remember this one.`,
+  needs:`They need very cold refrigerant from the expansion valve. They also need air flowing across them, which the fan provides. Warm air from inside the fridge, and from the food, is what they cool down. They need to stay mostly free of ice to work well.`,
+  does:{standard:`The evaporator coils sit inside the freezer, usually behind a back panel. The very cold refrigerant flowing through them soaks up heat from the air around them. As it takes in heat, the refrigerant boils and turns back into a gas. The coils get icy cold, and so does the air touching them.`,
+   simple:`They soak up the heat from inside the fridge. The refrigerant takes in the heat and turns back into a gas.`,
+   detail:`The refrigerant boils at such a low temperature that even freezer air is warm enough to make it <b>evaporate</b>. Evaporating takes in a lot of heat, and that heat is pulled from the air and food around the coils. It's the reverse of the condenser: there, turning to liquid released heat; here, turning to gas absorbs it. Moisture in the air freezes onto the cold coils as frost. That's why most modern fridges have a small <b>defrost heater</b> that melts the frost every so often, draining the water to a pan underneath.`},
+  then:`The refrigerant, now a cool gas carrying heat from your food, heads back to the compressor to start the loop again. The coils stay icy cold, ready for the fan. The heat it picked up will be squeezed and dumped out the back. The loop is complete.`,
+  ifBroke:`If the coils ice over, air can't flow through them. Often the freezer stays cold while the fridge section warms up. Thick frost behind the freezer panel is a common sign. Usually the defrost heater or its timer has failed, not the coils themselves.`},
+ fa:{bigPicture:`The <b>fan</b> is the delivery system. Cold is made in one spot, around the coils in the freezer. It has to reach every shelf, every drawer, and the fridge section below. Without the fan, most of the fridge would stay warm.`,
+  needs:`It needs the evaporator coils to be icy cold. It also needs power, which usually comes on whenever the compressor runs. It needs open vents to blow through. If food is packed against a vent, the air can't get out.`,
+  does:{standard:`The fan blows air across the cold evaporator coils. The chilled air is then pushed through vents into the freezer and down into the fridge section. Warm air from the shelves gets pulled back toward the coils to be cooled again. It keeps the air moving in a loop.`,
+   simple:`It spreads the cold air around. Cold air goes out, and warm air comes back to get cooled.`,
+   detail:`Cold air is heavy and would mostly sit near the coils if nothing moved it. The fan creates a circulating loop: warm air is pulled across the coils, cooled, then sent out through <b>vents</b> to each compartment. A small flap called a <b>damper</b> controls how much cold air goes to the fridge side versus the freezer, and that's often what your fridge's temperature dial actually adjusts. Moving air also cools food faster than still air, the same way a breeze feels colder than calm air at the same temperature.`},
+  then:`Cold air reaches every shelf, and the food cools down. As the air inside gets cold enough, the thermostat senses it. The thermostat then switches the compressor and fan off. The fridge rests until it warms up again, and the whole chain repeats.`,
+  ifBroke:`If the fan stops, the freezer often stays cold because the coils are right there. But the fridge section slowly warms, since no cold air reaches it. "Freezer cold, fridge warm" is a classic sign of a fan problem. You might also hear buzzing or clicking from the freezer's back wall.`},
+ se:{bigPicture:`The <b>door seal</b> is the guard. All the work the cooling loop does is wasted if warm air keeps sneaking back in. It protects every other part by keeping the cold where it belongs. It's also the part people forget about most.`,
+  needs:`It needs the door to close fully against the cabinet. It needs to be clean and flexible, not cracked or stiff. The fridge also needs to sit fairly level so the door swings shut on its own. Crumbs or sticky spills on the seal can leave gaps.`,
+  does:{standard:`The door seal, also called a <b>gasket</b>, is the soft rubber strip around the edge of the door. Inside it is a magnetic strip that pulls the door tight against the metal cabinet. That makes an airtight seal. Cold air stays in, and warm, damp kitchen air stays out.`,
+   simple:`A rubbery magnet strip around the door that keeps the cold in. It hugs the cabinet so air can't leak.`,
+   detail:`A flexible magnetic strip runs inside the rubber, pulling the door flat against the steel cabinet even where the door isn't perfectly straight. The rubber squishes to fill tiny gaps. Keeping warm air out matters for two reasons: it saves energy, and it keeps out moisture that would otherwise turn into frost on the coils. A simple test is to close the door on a dollar bill; if it slides out with no resistance, that spot may be leaking. Wiping the seal with warm, soapy water keeps it soft and sealing well.`},
+  then:`Less warm air gets in, so the food stays cold longer. The thermostat doesn't have to call for cooling as often. The compressor runs less and uses less electricity. Less moisture gets in too, so less frost builds up.`,
+  ifBroke:`Warm, damp air leaks in around the gap. You might see frost near the door, water drops, or the fridge running much more than usual. The compressor overworks, and the electric bill goes up. A worn seal is usually cheap and easy to replace.`},
+ re:{bigPicture:`The <b>refrigerant</b> is the heat carrier. Every part in the loop either pushes it, cools it, or lets it soak up heat. It's what physically moves the heat from inside the fridge to your kitchen. The parts are the road; the refrigerant is the truck.`,
+  needs:`It needs nothing added during normal life. It's sealed inside the tubes at the factory and used over and over for years. It does need the loop to stay sealed with no leaks. It also needs the compressor to keep it moving.`,
+  does:{standard:`The refrigerant is a special fluid that travels the whole loop, over and over. It soaks up heat inside the fridge by turning from liquid to gas. Then it gives that heat away at the back by turning from gas back to liquid. Changing back and forth like this is how it carries heat out.`,
+   simple:`The special fluid that carries the heat out. It picks up heat inside and drops it off outside.`,
+   detail:`It's chosen because it boils at a very low temperature. One common type, R-134a, boils around -26°C (-15°F) at normal air pressure, and many new fridges use isobutane, called R-600a. Changing from liquid to gas absorbs a lot of heat, and changing back releases it, which makes refrigerants great heat carriers. Older fridges used chemicals called <b>CFCs</b>, which damaged the ozone layer and were phased out worldwide. Today's refrigerants are chosen to be safer for the ozone layer and, more and more, for the climate.`},
+  then:`It keeps flowing around the loop as long as the compressor runs. Each trip carries a little more heat out of the fridge. When the compressor stops, the refrigerant rests in the tubes. It's ready to go again the next time the thermostat calls.`,
+  ifBroke:`A leak means less and less cooling, and eventually none at all. You may notice the fridge running nonstop but never getting cold. Because it's sealed under pressure and has to be handled safely, only a trained technician can fix a leak and refill it. Old fridges also need their refrigerant removed properly before they're thrown away.`}
+ }
+};
+
+/* ---------- WAITING FACTS (shown every few seconds while things load) ---------- */
+const FACT_MS = 5000; // how long each fact stays up
+const ROOM_FACTS = {
+ home:['The first electric refrigerators for homes went on sale in the 1910s.','The microwave oven came about in the 1940s after a candy bar melted near radar equipment.','Since 1994, new US toilets have used 1.6 gallons or less per flush.','Experts recommend testing smoke detectors once a month.'],
+ tools:['The first portable electric drill was patented in Germany in 1895.','A tape measure\'s hook is loose on purpose, so it measures right whether you push or pull.','The lawn mower was invented in England in 1830 by Edwin Budding.','Padlocks have been around for about 2,000 years.'],
+ vehicles:['The Wright brothers\' first powered flight in 1903 lasted just 12 seconds.','A jet engine pulls in air, squeezes it, burns it with fuel, and blasts it out the back.','A modern car is often said to have about 30,000 parts, counting every screw.','Bicycles with chains and two same-size wheels caught on in the 1880s.'],
+ body:['Your heart beats about 100,000 times a day.','Adults have 206 bones, but babies are born with closer to 300.','Your lungs hold hundreds of millions of tiny air sacs called alveoli.','Your eyes can tell apart around a million different colors.'],
+ nature:['A sunflower head is made of up to 2,000 tiny flowers.','An octopus has three hearts and blue blood.','Bees visit about 2 million flowers to make one pound of honey.','Some seeds have sprouted after sitting for over 1,000 years.'],
+ tiny:['Your body is made of roughly 30 trillion human cells.','Tardigrades can survive being dried out for years, then spring back to life.','Uncoiled, the DNA in one of your cells would stretch about 6 feet (2 meters).','An atom is almost entirely empty space.'],
+ science:['In 1610, Galileo used a telescope to spot four moons circling Jupiter.','The stethoscope was invented in 1816 by French doctor René Laennec.','A compass points north because Earth acts like a giant magnet.','In the 1670s, Antonie van Leeuwenhoek became the first person to see bacteria.'],
+ machines:['James Watt\'s improved steam engine helped power the Industrial Revolution.','Thomas Edison and Joseph Swan both made practical light bulbs around 1879 to 1880.','A single microchip can hold billions of tiny switches called transistors.','Archimedes said that with a long enough lever, he could move the world.'],
+ any:['A fridge doesn\'t make cold. It moves heat out of the box.','Most machines are just a few simple machines working together.','Engineers often learn how things work by taking them apart.','Every part in a machine is there for a reason, even the tiny ones.']
+};
+const FACTS = {}; // per item, this visit only
+function startFacts(boxId, item, roomId){
+  const box=$(boxId); if(!box) return ()=>{};
+  let list=(FACTS[item]||ROOM_FACTS[roomId]||ROOM_FACTS.any).slice(), i=0, alive=true;
+  const showOne=()=>{const b=$(boxId);if(!alive||!b)return;b.classList.remove('in');void b.offsetWidth;b.innerHTML=`<span class="dyk">Did you know?</span> ${esc(list[i%list.length])}`;b.classList.add('in');i++};
+  showOne();
+  const timer=setInterval(()=>{if(!S.paused)showOne()},FACT_MS);
+  if(!FACTS[item]){
+    api('/api/workshop',{mode:'facts',item}).then(j=>{
+      const f=(j.facts||[]).map(x=>String(x).slice(0,200)).filter(Boolean);
+      if(f.length){FACTS[item]=f;if(alive){list=f;i=0}}
+    }).catch(()=>{});
+  }
+  return ()=>{alive=false;clearInterval(timer)};
+}
+let stopFactsFn=()=>{};
+
+/* ---------- STATE ---------- */
+const S = {view:'home', room:null, sub:null, item:null, data:null, texts:{}, viewIdx:0, part:null, level:'standard',
+  playing:false, paused:false, playToken:0, ctrl:null, extra:{}, fromOwn:false};
+const DIAGRAMS = {}; // in-memory cache for this visit only
+
+/* ---------- HELPERS ---------- */
+const $ = id => document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function safe(html){return esc(html).replace(/&lt;(\/?)(b|i|strong|em)&gt;/g,'<$1$2>')}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
+function hourglass(msg){return `<div class="wait"><svg class="hg" viewBox="0 0 44 60" aria-hidden="true"><path d="M6 3h32M6 57h32" stroke="#7a4e2b" stroke-width="4" stroke-linecap="round"/><path d="M10 5c0 14 10 18 10 25S10 41 10 55h24c0-14-10-18-10-25S34 19 34 5z" fill="#fffaf0" stroke="#0f2c4c" stroke-width="2"/><path class="sandTop" d="M13 10h18c-1 8-6 12-9 18-3-6-8-10-9-18z" fill="#f2a93b"/><rect class="stream" x="21" y="28" width="2" height="22" fill="#f2a93b"/><path class="sandBot" d="M12 54c2-8 6-12 10-14 4 2 8 6 10 14z" fill="#f2a93b"/></svg><div>${esc(msg)}</div></div>`}
+function findRoom(id){return ROOMS.find(r=>r.id===id)}
+function allNames(){const a=[];ROOMS.forEach(r=>r.subs.forEach(s=>a.push(...s.items)));return a}
+function show(v){S.view=v;['vHome','vRoom','vItem'].forEach(x=>$(x).classList.toggle('hidden',x!=='v'+v[0].toUpperCase()+v.slice(1)));window.scrollTo({top:0,behavior:'smooth'})}
+async function api(path,payload,signal){
+  const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok||j.error) throw new Error(j.error||('Request failed ('+r.status+')'));
+  return j;
+}
+function cleanSvg(str){
+  try{
+    const doc=new DOMParser().parseFromString(String(str),'image/svg+xml');
+    if(doc.querySelector('parsererror')) return null;
+    const svg=doc.documentElement; if(!svg||svg.nodeName.toLowerCase()!=='svg') return null;
+    svg.querySelectorAll('script,foreignObject,iframe,image,use,a,style').forEach(n=>n.remove());
+    svg.querySelectorAll('*').forEach(n=>{[...n.attributes].forEach(a=>{const nm=a.name.toLowerCase();if(nm.startsWith('on')||((nm==='href'||nm==='xlink:href')&&!a.value.startsWith('#')))n.removeAttribute(a.name)})});
+    [...svg.attributes].forEach(a=>{if(a.name.toLowerCase().startsWith('on'))svg.removeAttribute(a.name)});
+    svg.removeAttribute('width');svg.removeAttribute('height');
+    if(!svg.getAttribute('viewBox')) svg.setAttribute('viewBox','0 0 400 400');
+    return document.importNode(svg,true);
+  }catch(e){return null}
+}
+
+/* ---------- TEXT BOX HELPERS (mic stays on until Ask/Go, Erase, Clear) ---------- */
+function textBox(cfg){
+  // cfg: {id,label,example,multiline,buttonText,onSubmit}
+  const tag=cfg.multiline?`<textarea id="${cfg.id}" aria-label="${esc(cfg.label)}"></textarea>`:`<input type="text" id="${cfg.id}" aria-label="${esc(cfg.label)}">`;
+  return `<label class="lbl" for="${cfg.id}">${esc(cfg.label)}</label><div class="example">${esc(cfg.example)}</div>${tag}
+  <div class="tools"><button type="button" data-mic="${cfg.id}"><i class="ti ti-microphone" aria-hidden="true"></i> Speak</button><button type="button" data-erase="${cfg.id}">Erase</button><button type="button" data-clear="${cfg.id}">Clear</button><button type="button" class="primary" data-submit="${cfg.id}">${esc(cfg.buttonText)}</button></div>
+  <div class="wordbox hidden" id="${cfg.id}_words"></div><div class="err" id="${cfg.id}_err" aria-live="polite"></div>`;
+}
+const SUBMITS={};
+let rec=null,recTarget=null,recOn=false;
+function stopMic(){recOn=false;if(rec){try{rec.stop()}catch(e){}}document.querySelectorAll('[data-mic]').forEach(b=>b.innerHTML='<i class="ti ti-microphone" aria-hidden="true"></i> Speak')}
+function startMic(id){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('Voice input is not supported in this browser.');return}
+  stopMic();recTarget=id;recOn=true;
+  rec=new SR();rec.continuous=true;rec.interimResults=false;rec.lang='en-US';
+  rec.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)t+=e.results[i][0].transcript}
+    if(t){const el=$(recTarget);el.value=(el.value?el.value.trim()+' ':'')+t.trim();el.dispatchEvent(new Event('input'))}};
+  rec.onend=()=>{if(recOn){try{rec.start()}catch(e){}}};
+  rec.onerror=e=>{if(e.error==='not-allowed'){recOn=false;toast('Microphone permission was blocked.')}};
+  try{rec.start()}catch(e){}
+  document.querySelector(`[data-mic="${id}"]`).innerHTML='<i class="ti ti-microphone-off" aria-hidden="true"></i> Listening… tap to stop';
+}
+document.addEventListener('click',e=>{
+  const mic=e.target.closest('[data-mic]');if(mic){const id=mic.dataset.mic;if(recOn&&recTarget===id)stopMic();else startMic(id);return}
+  const er=e.target.closest('[data-erase]');if(er){const id=er.dataset.erase,box=$(id+'_words');
+    if(!box.classList.contains('hidden')){box.classList.add('hidden');er.textContent='Erase';return}
+    const words=$(id).value.trim().split(/\s+/).filter(Boolean);
+    if(!words.length){toast('Nothing to erase yet.');return}
+    box.innerHTML=words.map((w,i)=>`<button type="button" data-word="${id}" data-i="${i}">${esc(w)} ×</button>`).join('');
+    box.classList.remove('hidden');er.textContent='Done';return}
+  const wd=e.target.closest('[data-word]');if(wd){const id=wd.dataset.word;const words=$(id).value.trim().split(/\s+/).filter(Boolean);words.splice(+wd.dataset.i,1);$(id).value=words.join(' ');
+    const box=$(id+'_words');if(!words.length){box.classList.add('hidden');const b=document.querySelector(`[data-erase="${id}"]`);if(b)b.textContent='Erase'}else{box.innerHTML=words.map((w,i)=>`<button type="button" data-word="${id}" data-i="${i}">${esc(w)} ×</button>`).join('')}return}
+  const cl=e.target.closest('[data-clear]');if(cl){const id=cl.dataset.clear;$(id).value='';$(id+'_err').textContent='';const box=$(id+'_words');box.classList.add('hidden');const b=document.querySelector(`[data-erase="${id}"]`);if(b)b.textContent='Erase';return}
+  const sb=e.target.closest('[data-submit]');if(sb){stopMic();const id=sb.dataset.submit;const v=$(id).value.trim();
+    if(!v){$(id+'_err').textContent=id.startsWith('ask')?'Type or say a question first.':'Type or say an object first.';return}
+    $(id+'_err').textContent='';SUBMITS[id]&&SUBMITS[id](v);return}
+  const go=e.target.closest('[data-go]');if(go){stopAll();if(go.dataset.go==='home')goHome();else if(S.room)openRoom(S.room);else goHome();return}
+});
+document.addEventListener('input',e=>{if(e.target.id&&$(e.target.id+'_err'))$(e.target.id+'_err').textContent=''});
+
+/* ---------- BANNER + HOME ---------- */
+function renderBanner(){$('banner').innerHTML=ROOMS.map(r=>`<div class="tile"><i class="ti ${r.icon}"></i><span>${esc(r.name)}</span></div>`).join('')}
+function renderHome(){
+  $('doors').innerHTML=ROOMS.map(r=>`<button class="door" data-room="${r.id}"><i class="ti ${r.icon}" aria-hidden="true"></i><h3>${esc(r.name)}</h3><small>${r.subs.map(s=>esc(s.name)).join(' · ')}</small></button>`).join('');
+  $('ownHome').innerHTML=`<h3 style="font-size:18px;color:var(--navy);margin-bottom:8px">Choose your own</h3>`+textBox({id:'ownH',label:'Any single object with parts',example:'Example: ceiling fan, electric guitar, or a lighthouse lamp',buttonText:'Take it apart'});
+  SUBMITS.ownH=v=>openItem(v,null,null,true);
+}
+document.addEventListener('click',e=>{const d=e.target.closest('[data-room]');if(d){openRoom(d.dataset.room)}});
+function goHome(){S.room=null;S.item=null;show('home')}
+
+/* ---------- ROOM ---------- */
+function openRoom(id){
+  stopAll();const r=findRoom(id);S.room=id;S.item=null;
+  $('roomCrumb').textContent=r.name;$('roomTitle').innerHTML=`<i class="ti ${r.icon}" style="color:var(--blue)" aria-hidden="true"></i> ${esc(r.name)}`;
+  $('subs').innerHTML=r.subs.map((s,si)=>{
+    const extra=S.extra[id+'|'+si]||[];
+    return `<div class="sub"><h3>${esc(s.name)}</h3><div class="items" id="items_${si}">${s.items.map(n=>itemBtn(n,si)).join('')}${extra.map(n=>itemBtn(n,si,true)).join('')}</div>
+    <button class="more" data-more="${si}"><i class="ti ti-plus" aria-hidden="true"></i> Show 4 more</button><div class="err" id="more_err_${si}"></div></div>`}).join('');
+  $('ownRoom').innerHTML=`<h3 style="font-size:18px;color:var(--navy);margin-bottom:8px">Choose your own</h3>`+textBox({id:'ownR',label:`Any object for ${r.name}`,example:'Example: espresso machine, garden hose nozzle, or a rice cooker',buttonText:'Take it apart'});
+  SUBMITS.ownR=v=>openItem(v,id,null,true);
+  show('room');
+}
+function itemBtn(n,si,isNew){const b=BUILT[n]?'<span class="tag built">Built-in</span>':'';const nw=isNew?'<span class="tag new">New</span>':'';return `<button class="item" data-item="${esc(n)}" data-sub="${si}">${esc(n)}${b}${nw}</button>`}
+document.addEventListener('click',async e=>{
+  const it=e.target.closest('[data-item]');if(it){openItem(it.dataset.item,S.room,+it.dataset.sub,false);return}
+  const m=e.target.closest('[data-more]');if(m){
+    const si=+m.dataset.more,r=findRoom(S.room),s=r.subs[si],key=S.room+'|'+si;
+    const existing=[...s.items,...(S.extra[key]||[])];
+    m.disabled=true;const old=m.innerHTML;m.innerHTML='Finding 4 more…';$('more_err_'+si).textContent='';
+    try{const j=await api('/api/workshop',{mode:'more',room:r.name,sub:s.name,existing});
+      const fresh=(j.items||[]).map(x=>String(x).slice(0,40)).filter(x=>x&&!existing.some(y=>y.toLowerCase()===x.toLowerCase())).slice(0,4);
+      S.extra[key]=[...(S.extra[key]||[]),...fresh];
+      $('items_'+si).insertAdjacentHTML('beforeend',fresh.map(n=>itemBtn(n,si,true)).join(''));
+      if(!fresh.length)$('more_err_'+si).textContent='No new ideas came back. Try again.';
+    }catch(err){$('more_err_'+si).textContent=err.message}
+    m.disabled=false;m.innerHTML=old;
+  }
+});
+
+/* ---------- ITEM ---------- */
+async function openItem(name,roomId,subIdx,fromOwn){
+  stopAll();S.item=name;S.sub=subIdx;S.fromOwn=!!fromOwn;if(roomId)S.room=roomId;else if(fromOwn)S.room=null;
+  S.part=null;S.viewIdx=0;S.level='standard';
+  const r=S.room?findRoom(S.room):null;
+  $('itemRoomLink').textContent=r?r.name:'Choose your own';$('itemCrumb').textContent=name;
+  $('itemTitle').innerHTML=esc(name);$('itemNotes').textContent='';
+  show('item');
+  if(BUILT[name]){S.data=BUILT[name];S.texts=Object.assign({},BUILT[name].texts);renderItem(true);return}
+  if(DIAGRAMS[name]){S.data=DIAGRAMS[name].data;S.texts=DIAGRAMS[name].texts;renderItem(false);return}
+  $('itemBody').innerHTML=`<div class="table" style="margin-top:12px"><div class="paper">${hourglass('Drawing your diagram and labeling every part. This can take up to a minute.')}<div class="fact" id="factBox" aria-live="polite"></div></div></div>`;
+  stopFactsFn();stopFactsFn=startFacts('factBox',name,S.room||'any');
+  S.ctrl=new AbortController();
+  try{
+    const sub=(r&&subIdx!=null)?r.subs[subIdx].name:'';
+    const d=await api('/api/workshop',{mode:'diagram',item:name,room:r?r.name:'',sub},S.ctrl.signal);
+    if(S.item!==name)return;
+    stopFactsFn();
+    if(!d.parts||!d.views||!d.views.length) throw new Error('That diagram did not come out right.');
+    d.chain=(d.chain||[]).filter(id=>d.parts.some(p=>p.id===id));
+    DIAGRAMS[name]={data:d,texts:{}};S.data=d;S.texts=DIAGRAMS[name].texts;
+    if(d.name)$('itemTitle').innerHTML=esc(d.name);
+    renderItem(false);
+  }catch(err){
+    stopFactsFn();
+    if(err.name==='AbortError'){$('itemBody').innerHTML=`<p class="warnline">Stopped. Press Restart to draw it again.</p>`;return}
+    $('itemBody').innerHTML=`<div class="panel" style="margin-top:12px"><p>${esc(err.message||'Something went wrong.')}</p><button class="primary" id="retry">Try again</button></div>`;
+    $('retry').onclick=()=>openItem(name,S.room,subIdx,fromOwn);
+  }
+}
+
+function partById(id){return S.data.parts.find(p=>p.id===id)}
+function partNum(id){return S.data.parts.findIndex(p=>p.id===id)+1}
+function prevNext(id){const c=S.data.chain||[];const i=c.indexOf(id);if(i<0)return{prev:null,next:null};
+  return{prev:c[(i-1+c.length)%c.length],next:c[(i+1)%c.length]}}
+
+function renderItem(isBuilt){
+  const d=S.data,r=S.room?findRoom(S.room):null;
+  $('itemTitle').innerHTML=esc(d.name||S.item)+(isBuilt?'<span class="badge built">Built-in diagram</span>':'<span class="badge live">AI-drawn diagram</span>');
+  const notes=[];
+  if(!isBuilt)notes.push('Drawn by AI just now, so double-check anything important.');
+  if(r&&(r.id==='body'||(r.id==='science'&&S.sub===2)))notes.push('For learning only, not medical advice.');
+  $('itemNotes').textContent=notes.join(' ');
+  const views=d.views.map((v,i)=>`<button data-view="${i}" class="${i===S.viewIdx?'on':''}">${esc(v.name||('View '+(i+1)))}</button>`).join('');
+  $('itemBody').innerHTML=`
+  <div class="cols">
+    <div>
+      <div class="table">
+        <div class="paper">
+          ${d.views.length>1?`<div class="views" role="group" aria-label="Views">${views}</div>`:`<div class="views"><button class="on" tabindex="-1">${esc(d.views[0].name||'Diagram')}</button></div>`}
+          <div class="dg" id="dg"></div>
+        </div>
+        <div class="note">Tap a part or a number. Use Play the chain to walk through it in order.</div>
+      </div>
+      <div class="actions">
+        <button class="amber" id="playBtn"><i class="ti ti-player-play" aria-hidden="true"></i> Play the chain</button>
+        <button id="copyBtn"><i class="ti ti-copy" aria-hidden="true"></i> Copy for another AI</button>
+      </div>
+      <div class="panel" style="margin-top:12px;padding:12px">
+        <h3 style="font-size:16px;color:var(--navy);margin-bottom:4px">See the real thing</h3>
+        <div class="realimg" id="realPhoto"></div>
+        <button id="realBtn" style="margin-top:10px"><i class="ti ti-photo" aria-hidden="true"></i> See a Realistic AI Image</button>
+        <div class="realimg" id="realImg"></div>
+      </div>
+      <div class="panel" style="margin-top:12px;padding:12px">
+        <h3 style="font-size:16px;color:var(--navy);margin-bottom:8px">All the parts</h3>
+        <div class="chips" id="chips"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" id="card"></div>
+      <div class="panel" style="margin-top:12px">${textBox({id:'askQ',label:'Ask a question about this',example:'Example: Why does this part wear out? What did people use before this was invented?',multiline:true,buttonText:'Ask'})}<div id="askA"></div></div>
+    </div>
+  </div>`;
+  drawView();
+  $('chips').innerHTML=d.parts.map((p,i)=>`<button class="chip" data-part="${esc(p.id)}">${i+1}. ${esc(p.name)}</button>`).join('');
+  renderBigIdea();
+  $('playBtn').onclick=togglePlay;
+  $('realBtn').onclick=seeReal;
+  loadPhoto();
+  $('copyBtn').onclick=copyForAI;
+  SUBMITS.askQ=askQuestion;
+}
+function drawView(){
+  const d=S.data,v=d.views[S.viewIdx],host=$('dg');host.innerHTML='';
+  const svg=cleanSvg(v.svg);if(!svg){host.innerHTML='<p class="warnline">This view could not be drawn. Try another view or Restart.</p>';return}
+  if(v.animated&&!S.paused)svg.classList.add('run');
+  d.parts.forEach(p=>{const g=svg.querySelector('#'+CSS.escape(p.id));if(g)g.setAttribute('data-part',p.id)});
+  const NS='http://www.w3.org/2000/svg';
+  (v.badges||[]).forEach(b=>{if(!partById(b.id))return;
+    const g=document.createElementNS(NS,'g');g.setAttribute('class','bdg');g.setAttribute('data-part',b.id);
+    const c=document.createElementNS(NS,'circle');c.setAttribute('cx',b.x);c.setAttribute('cy',b.y);c.setAttribute('r',10);
+    const t=document.createElementNS(NS,'text');t.setAttribute('x',b.x);t.setAttribute('y',b.y);t.setAttribute('text-anchor','middle');t.setAttribute('dominant-baseline','central');t.textContent=partNum(b.id);
+    g.appendChild(c);g.appendChild(t);svg.appendChild(g)});
+  host.appendChild(svg);
+  if(S.part)highlight(S.part);
+}
+document.addEventListener('click',e=>{
+  if(S.view!=='item'||!S.data)return;
+  const vb=e.target.closest('[data-view]');if(vb){S.viewIdx=+vb.dataset.view;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on',b===vb));drawView();return}
+  const p=e.target.closest('[data-part]');if(p&&partById(p.dataset.part)){stopPlay();selectPart(p.dataset.part);return}
+  const g=e.target.closest('[data-goto]');if(g){stopPlay();selectPart(g.dataset.goto);return}
+  const lv=e.target.closest('[data-level]');if(lv){S.level=lv.dataset.level;if(S.part)renderPart(S.part);return}
+});
+function highlight(id){
+  document.querySelectorAll('#dg g.hl').forEach(g=>g.classList.remove('hl'));
+  document.querySelectorAll('#dg [data-part]').forEach(g=>{if(g.dataset.part===id){if(g.classList.contains('bdg'))g.classList.add('on');else g.classList.add('hl')}else g.classList.remove('on')});
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.part===id));
+}
+function loopStrip(activeId){
+  const d=S.data;if(!d.chain||!d.chain.length)return'';
+  return `<div class="loop">${d.chain.map((id,i)=>`<div class="st ${id===activeId?'on':''}">${i+1}. ${esc((d.steps&&d.steps[i])||partById(id).name)}</div>`).join('')}</div>`;
+}
+function renderBigIdea(){
+  const d=S.data;
+  $('card').innerHTML=`<h2>The big idea</h2>${loopStrip(null)}<div class="row" style="border-top:0">${safe(d.bigIdea||'')}</div><p class="warnline">Tap any part to see its role in the big picture, what it needs, what it does, what happens next, and what goes wrong if it breaks.</p>`;
+}
+async function selectPart(id){
+  S.part=id;highlight(id);
+  if(S.texts[id]){renderPart(id);return}
+  const p=partById(id);
+  $('card').innerHTML=`<h2>${partNum(id)}. ${esc(p.name)}</h2>${loopStrip(id)}${hourglass('Writing up this part…')}`;
+  const {prev,next}=prevNext(id);
+  try{
+    const j=await api('/api/workshop',{mode:'part',item:S.data.name||S.item,part:p.name,parts:S.data.parts.map(x=>x.name),chain:(S.data.chain||[]).map(c=>partById(c).name),prev:prev?partById(prev).name:'',next:next?partById(next).name:''});
+    S.texts[id]=j;
+    if(S.part===id)renderPart(id);
+  }catch(err){
+    if(S.part===id)$('card').innerHTML=`<h2>${partNum(id)}. ${esc(p.name)}</h2><p>${esc(err.message)}</p><button class="primary" data-goto="${esc(id)}">Try again</button>`;
+  }
+}
+function renderPart(id){
+  const p=partById(id),t=S.texts[id]||{},does=t.does||{};
+  const {prev,next}=prevNext(id);
+  const inChain=(S.data.chain||[]).includes(id);
+  const nav=inChain?`<div class="nav"><button data-goto="${esc(prev)}">← Before: ${esc(partById(prev).name)}</button><button data-goto="${esc(next)}">After: ${esc(partById(next).name)} →</button></div>`:'<p class="warnline" style="margin-top:6px">This part works alongside the whole chain.</p>';
+  const lv=S.level;
+  $('card').innerHTML=`<h2>${partNum(id)}. ${esc(p.name)}</h2>${loopStrip(id)}
+   <div class="row"><span class="k">Big picture</span>${safe(t.bigPicture)}</div>
+   <div class="row"><span class="k">Needs before</span>${safe(t.needs)}</div>
+   <div class="row"><span class="k">What it does</span>${safe(does[lv]||does.standard)}</div>
+   <div class="row"><span class="k">Then</span>${safe(t.then)}</div>
+   <div class="row"><span class="k">If it broke</span>${safe(t.ifBroke)}</div>
+   <div class="levels" role="group" aria-label="Explanation level"><button data-level="simple" class="${lv==='simple'?'on':''}">Simplify</button><button data-level="standard" class="${lv==='standard'?'on':''}">Standard</button><button data-level="detail" class="${lv==='detail'?'on':''}">More detail</button></div>
+   ${nav}`;
+}
+
+/* ---------- PLAY THE CHAIN ---------- */
+function setPlayBtn(){const b=$('playBtn');if(b)b.innerHTML=S.playing?'<i class="ti ti-player-stop" aria-hidden="true"></i> Stop the chain':'<i class="ti ti-player-play" aria-hidden="true"></i> Play the chain'}
+function togglePlay(){if(S.playing){stopPlay();return}playChain()}
+async function playChain(){
+  const c=S.data.chain||[];if(!c.length){toast('This item has no chain to play.');return}
+  S.playing=true;S.paused=false;const tok=++S.playToken;setPlayBtn();
+  let i=S.part&&c.includes(S.part)?c.indexOf(S.part):0;
+  while(S.playing&&tok===S.playToken){
+    await selectPart(c[i]);
+    let waited=0;while(waited<12000){await new Promise(r=>setTimeout(r,250));if(!S.playing||tok!==S.playToken)return;if(!S.paused)waited+=250}
+    i=(i+1)%c.length;
+  }
+}
+function stopPlay(){S.playing=false;S.playToken++;setPlayBtn()}
+
+/* ---------- SEE IT REAL ---------- */
+async function seeReal(){
+  const box=$('realImg'),btn=$('realBtn');btn.disabled=true;
+  box.innerHTML=hourglass('Making a realistic picture… about 20 to 40 seconds.')+'<div class="fact" id="factImg" aria-live="polite"></div>';
+  const stopImgFacts=startFacts('factImg',S.item,S.room||'any');
+  try{const r=S.room?findRoom(S.room):null;
+    const j=await api('/api/image',{item:S.data.name||S.item,room:r?r.name:''}).finally(stopImgFacts);
+    box.innerHTML=`<img src="${j.image}" alt="AI-generated realistic image of ${esc(S.data.name||S.item)}"><div class="cap">AI-generated image. It shows the look, while the diagram shows the parts.</div>`;
+  }catch(err){box.innerHTML=`<p class="err">${esc(err.message)}</p>`}
+  btn.disabled=false;
+}
+
+/* ---------- REAL PHOTO (Serper) ---------- */
+const PHOTOS={};
+async function loadPhoto(){
+  const name=S.item,box=$('realPhoto');if(!box)return;
+  box.innerHTML='<p class="warnline">Finding a real photo…</p>';
+  let list=PHOTOS[name];
+  if(!list){
+    try{const r=S.room?findRoom(S.room):null;
+      const j=await api('/api/photo',{item:S.data.name||name,room:r?r.name:''});list=j.photos||[];PHOTOS[name]=list}
+    catch(e){list=[];PHOTOS[name]=list}
+  }
+  if(S.item!==name||!$('realPhoto'))return;
+  showPhoto(list,0);
+}
+function showPhoto(list,i){
+  const box=$('realPhoto');if(!box)return;
+  if(i>=list.length){box.innerHTML='<p class="warnline">No real photo found for this one. Try the realistic AI image below.</p>';return}
+  const p=list[i],img=new Image();
+  img.alt='Photo of '+(S.data.name||S.item);img.referrerPolicy='no-referrer';
+  img.onload=()=>{if(!$('realPhoto'))return;box.innerHTML='';box.appendChild(img);
+    const cap=document.createElement('div');cap.className='cap';
+    cap.innerHTML='Real photo'+(p.source?` · Source: <a href="${esc(p.link||p.url)}" target="_blank" rel="noopener">${esc(p.source)}</a>`:'')+(list.length>1?` · <a href="#" id="nextPhoto">Another photo</a>`:'');
+    box.appendChild(cap);
+    const n=$('nextPhoto');if(n)n.onclick=e=>{e.preventDefault();showPhoto(list,(i+1)%list.length)}};
+  img.onerror=()=>showPhoto(list,i+1);
+  img.src=p.url;
+}
+
+/* ---------- COPY FOR ANOTHER AI ---------- */
+function copyForAI(){
+  const d=S.data,strip=h=>String(h||'').replace(/<[^>]+>/g,'');
+  let out=`I'm learning how a ${d.name||S.item} works using a parts diagram. Here's what I have so far. Please give me another perspective: explain anything that could be clearer, add details or surprising facts, and correct anything that looks wrong.\n\nBIG IDEA: ${strip(d.bigIdea)}\n\nPARTS IN ORDER: ${(d.chain||[]).map(c=>partById(c).name).join(' → ')}\n`;
+  d.parts.forEach((p,i)=>{const t=S.texts[p.id];out+=`\n${i+1}. ${p.name}`;if(t){out+=`\n- Big picture: ${strip(t.bigPicture)}\n- Needs before: ${strip(t.needs)}\n- What it does: ${strip((t.does||{}).standard)}\n- Then: ${strip(t.then)}\n- If it broke: ${strip(t.ifBroke)}`}else if(p.short){out+=`: ${strip(p.short)}`}out+='\n'});
+  navigator.clipboard.writeText(out).then(()=>toast('Copied. Paste it into ChatGPT, Gemini or another AI.'),()=>toast('Copy did not work in this browser.'));
+}
+
+/* ---------- ASK ---------- */
+async function askQuestion(q){
+  const a=$('askA');a.innerHTML=hourglass('Thinking it through…');
+  try{const j=await api('/api/workshop',{mode:'ask',item:S.data.name||S.item,parts:S.data.parts.map(p=>p.name),part:S.part?partById(S.part).name:'',question:q});
+    a.innerHTML=`<div class="answer">${safe(j.answer)}</div>`}
+  catch(err){a.innerHTML=`<p class="err">${esc(err.message)}</p>`}
+}
+
+/* ---------- CONTROLS ---------- */
+function stopAll(){stopPlay();stopMic();stopFactsFn();if(S.ctrl){S.ctrl.abort();S.ctrl=null}}
+$('cStop').onclick=()=>{stopAll();toast('Stopped.')};
+$('cPause').onclick=()=>{
+  S.paused=!S.paused;
+  $('cPause').innerHTML=S.paused?'<i class="ti ti-player-play" aria-hidden="true"></i> Resume':'<i class="ti ti-player-pause" aria-hidden="true"></i> Pause';
+  document.querySelectorAll('#dg svg').forEach(s=>{if(S.data&&S.data.views[S.viewIdx].animated)s.classList.toggle('run',!S.paused)});
+  toast(S.paused?'Paused.':'Resumed.');
+};
+$('cRestart').onclick=()=>{
+  if(S.view==='item'&&S.item){const n=S.item;if(!BUILT[n])delete DIAGRAMS[n];openItem(n,S.room,S.sub,S.fromOwn)}
+  else if(S.view==='room'&&S.room)openRoom(S.room); else goHome();
+};
+$('cClose').onclick=()=>{stopAll();if(S.view==='item'){if(S.room)openRoom(S.room);else goHome()}else goHome()};
+$('cHome').onclick=()=>{stopAll();goHome()};
+
+/* ---------- START ---------- */
+renderBanner();renderHome();
+</script>
+</body>
+</html>

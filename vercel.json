@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "api/workshop.js": { "maxDuration": 120 },
+    "api/image.js": { "maxDuration": 60 }
+  }
+}
