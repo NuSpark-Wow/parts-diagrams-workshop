@@ -46,6 +46,17 @@ function parseJSON(text) {
 
 function clip(s, n) { return String(s || '').slice(0, n); }
 
+// Ask for JSON, and if the reply isn't clean JSON, ask once more with stricter wording
+async function callJSON(model, system, user, maxTokens) {
+  const strict = '\n\nIMPORTANT: Your whole reply must be ONE valid JSON object, starting with { and ending with }. No words before or after it. Inside text values, use single quotes instead of double quotes.';
+  let text = '';
+  for (let attempt = 0; attempt < 2; attempt++) {
+    text = await callClaude(model, system + (attempt ? strict : ''), user + (attempt ? strict : ''), maxTokens);
+    try { return parseJSON(text); } catch (e) { /* try again */ }
+  }
+  throw new Error('Reply was not JSON: ' + text.slice(0, 200));
+}
+
 const DIAGRAM_SYSTEM = `${VOICE}
 
 You draw one interactive diagram of a single object that has several parts. Reply with ONLY a JSON object, no other text.
@@ -89,7 +100,7 @@ Key terms in <b></b>. Stay inside the object; do not go far upstream (no power p
 
 const MORE_SYSTEM = `You suggest objects for The Parts & Diagrams Workshop, a learning tool where each item is a single object with several parts you can point to (nothing as big as a building, no systems, no weapons). Reply with ONLY JSON: {"items":["Item","Item","Item","Item"]}. Exactly 4 new items that fit the subtopic, are not in the existing list, and are interesting for ages 10 to adult. Title Case, 1 to 4 words each.`;
 
-const FACTS_SYSTEM = `You write quick "Did you know?" facts for a learning tool, shown one at a time while a diagram loads. Reply with ONLY JSON: {"facts":["...", ...]}. Give exactly 10 surprising, true, well-established facts about the object: its history, inventors, how it works, record-breakers, numbers, and everyday surprises. Each fact is ONE sentence of 8 to 18 words, readable in 3 seconds, fun for ages 10 to adult. No made-up numbers; if unsure, leave it out. US spelling, temperatures in °F and °C. For body parts and medical devices: education only, nothing scary or graphic.`;
+const FACTS_SYSTEM = `You write quick "Did you know?" facts for a learning tool, shown one at a time while a diagram loads. Reply with ONLY a JSON object, starting with { : {"facts":["...", ...]}. Never reply in plain sentences, even if the search results are thin; just use well-established facts. Give exactly 10 surprising, true, well-established facts about the object: its history, inventors, how it works, record-breakers, numbers, and everyday surprises. Each fact is ONE sentence of 8 to 18 words, readable in 3 seconds, fun for ages 10 to adult. No made-up numbers; if unsure, leave it out. US spelling, temperatures in °F and °C. For body parts and medical devices: education only, nothing scary or graphic.`;
 
 const ASK_SYSTEM =`${VOICE}
 
@@ -108,8 +119,7 @@ module.exports = async (req, res) => {
       const item = clip(body.item, 80);
       if (!item.trim()) return res.status(400).json({ error: 'Pick an item first.' });
       const where = body.room ? ` It belongs in the room "${clip(body.room, 60)}"${body.sub ? `, subtopic "${clip(body.sub, 60)}"` : ''}.` : '';
-      const text = await callClaude(MODEL, DIAGRAM_SYSTEM, `Draw: ${item}.${where}`, 12000);
-      return res.status(200).json(parseJSON(text));
+      return res.status(200).json(await callJSON(MODEL, DIAGRAM_SYSTEM, `Draw: ${item}.${where}`, 12000));
     }
 
     if (mode === 'part') {
@@ -119,16 +129,14 @@ Chain order: ${clip((body.chain || []).join(' -> '), 400)}
 Part to explain: ${clip(body.part, 80)}
 Part before it in the chain: ${clip(body.prev || 'none (it starts the chain or works alongside it)', 80)}
 Part after it in the chain: ${clip(body.next || 'none', 80)}`;
-      const text = await callClaude(FAST_MODEL, PART_SYSTEM, user, 2500);
-      return res.status(200).json(parseJSON(text));
+      return res.status(200).json(await callJSON(FAST_MODEL, PART_SYSTEM, user, 3000));
     }
 
     if (mode === 'more') {
       const user = `Room: ${clip(body.room, 60)}
 Subtopic: ${clip(body.sub, 60)}
 Existing items: ${clip((body.existing || []).join(', '), 1200)}`;
-      const text = await callClaude(FAST_MODEL, MORE_SYSTEM, user, 400);
-      return res.status(200).json(parseJSON(text));
+      return res.status(200).json(await callJSON(FAST_MODEL, MORE_SYSTEM, user, 400));
     }
 
     if (mode === 'facts') {
@@ -155,8 +163,7 @@ Existing items: ${clip((body.existing || []).join(', '), 1200)}`;
       const user = sources
         ? `Object: ${item}\n\nSearch results to base the facts on (use facts supported here, or that are very well established; skip anything doubtful):\n${clip(sources, 4000)}`
         : `Object: ${item}`;
-      const text = await callClaude(FAST_MODEL, FACTS_SYSTEM, user, 700);
-      return res.status(200).json(parseJSON(text));
+      return res.status(200).json(await callJSON(FAST_MODEL, FACTS_SYSTEM, user, 900));
     }
 
     if (mode === 'ask') {
@@ -166,8 +173,7 @@ Existing items: ${clip((body.existing || []).join(', '), 1200)}`;
 Its parts: ${clip((body.parts || []).join(', '), 600)}
 Part the learner is looking at: ${clip(body.part || 'none', 80)}
 Question: ${q}`;
-      const text = await callClaude(FAST_MODEL, ASK_SYSTEM, user, 900);
-      return res.status(200).json(parseJSON(text));
+      return res.status(200).json(await callJSON(FAST_MODEL, ASK_SYSTEM, user, 900));
     }
 
     return res.status(400).json({ error: 'Unknown mode' });
