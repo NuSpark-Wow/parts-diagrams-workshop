@@ -75,7 +75,7 @@ async function allItems(){
   return out;
 }
 const norm=s=>String(s||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80);
-async function post(body){const r=await fetch('/api/workshop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||('Error '+r.status));return j}
+async function post(body){body.adminKey=$('k').value;const r=await fetch('/api/workshop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||('Error '+r.status));return j}
 $('buildGo').onclick=async()=>{
   if(building)return;
   $('err').textContent='';
