@@ -26,13 +26,62 @@ module.exports = async (req, res) => {
       const metas = await kv(['MGET', ...ids.map(id => PFX + 'meta:' + id)]);
       const items = ids.map((id, i) => {
         let m = {}; try { m = JSON.parse(metas[i] || '{}'); } catch (e) {}
-        return { id, item: m.item || id, approved: !!m.approved, created: m.created || 0 };
+        return { id, item: m.item || id, approved: !!m.approved, created: m.created || 0, checked: m.checked || null };
       }).sort((a, b) => b.created - a.created);
       return res.status(200).json({ items });
     }
 
+    if (body.action === 'approveAll') {
+      const ids = (await kv(['SMEMBERS', PFX + 'index'])) || [];
+      for (const i of ids) {
+        const raw = await kv(['GET', PFX + 'meta:' + i]);
+        let m = {}; try { m = JSON.parse(raw || '{}'); } catch (e) {}
+        if (!m.approved) { m.approved = true; await kv(['SET', PFX + 'meta:' + i, JSON.stringify(m)]); }
+      }
+      return res.status(200).json({ ok: true, count: ids.length });
+    }
+
     const id = norm(body.id);
     if (!id) return res.status(400).json({ error: 'Missing item.' });
+
+    if (body.action === 'get') {
+      const raw = await kv(['GET', PFX + 'diagram:' + id]);
+      let d = null; try { d = JSON.parse(raw || 'null'); } catch (e) {}
+      if (!d || !d.data) return res.status(404).json({ error: 'Not found.' });
+      return res.status(200).json({ data: d.data });
+    }
+
+    if (body.action === 'review') {
+      // The review page sends a picture of the drawing; the AI checks it and we approve or flag it.
+      const png = String(body.png || '').replace(/^data:image\/png;base64,/, '');
+      if (!png) return res.status(400).json({ error: 'Missing picture.' });
+      const parts = (body.parts || []).slice(0, 16).map((p, i) => `${i + 1}. ${String(p).slice(0, 60)}`).join('\n');
+      const prompt = `This is an AI-drawn educational cutaway diagram of: ${String(body.item || '').slice(0, 80)}.
+Numbered circles mark these parts:
+${parts}
+
+Check it like a careful teacher. Reply with ONLY a JSON object: {"score": 1-10, "pass": true or false, "issues": ["short issue", ...]}
+Score 7 or higher and pass=true only if ALL are true: the drawing is clearly recognizable as the object; the main parts look like what they are and sit in sensible places; each numbered circle sits next to the part it names; nothing is broken, garbled, cut off, or a blank area; it is suitable for kids. List at most 3 short issues.`;
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({
+          model: process.env.WORKSHOP_MODEL || 'claude-sonnet-5-5', max_tokens: 2000, output_config: { effort: 'low' },
+          messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: png } }, { type: 'text', text: prompt }] }]
+        })
+      });
+      if (!r.ok) return res.status(500).json({ error: 'Checker error ' + r.status });
+      const data = await r.json();
+      const text = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+      let v = null; try { v = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch (e) {}
+      if (!v) return res.status(500).json({ error: 'Checker reply was unreadable.' });
+      const pass = !!v.pass && Number(v.score) >= 7;
+      const raw = await kv(['GET', PFX + 'meta:' + id]);
+      let m = {}; try { m = JSON.parse(raw || '{}'); } catch (e) {}
+      m.approved = pass; m.checked = { score: Number(v.score) || 0, issues: (v.issues || []).slice(0, 3), at: Date.now() };
+      await kv(['SET', PFX + 'meta:' + id, JSON.stringify(m)]);
+      return res.status(200).json({ pass, score: m.checked.score, issues: m.checked.issues });
+    }
 
     if (body.action === 'approve' || body.action === 'unapprove') {
       const raw = await kv(['GET', PFX + 'meta:' + id]);
