@@ -437,8 +437,8 @@ async function openItem(name,roomId,subIdx,fromOwn){
   $('itemTitle').innerHTML=esc(name);$('itemNotes').textContent='';
   show('item');
   if(BUILT[name]){S.data=BUILT[name];S.texts=Object.assign({},BUILT[name].texts);renderItem(true);return}
-  if(DIAGRAMS[name]){S.data=DIAGRAMS[name].data;S.texts=DIAGRAMS[name].texts;renderItem(false);return}
-  $('itemBody').innerHTML=`<div class="table" style="margin-top:12px"><div class="paper">${hourglass('Drawing your diagram and labeling every part. This can take up to a minute.')}<div class="fact" id="factBox" aria-live="polite"></div></div></div>`;
+  if(DIAGRAMS[name]){S.data=DIAGRAMS[name].data;S.texts=DIAGRAMS[name].texts;S.meta=DIAGRAMS[name].meta||{};renderItem(false);return}
+  $('itemBody').innerHTML=`<div class="table" style="margin-top:12px"><div class="paper">${hourglass('Drawing this one for the first time and labeling every part. This can take up to two minutes. After that, it opens instantly for everyone.')}<div class="fact" id="factBox" aria-live="polite"></div></div></div>`;
   stopFactsFn();stopFactsFn=startFacts('factBox',name,S.room||'any');
   S.ctrl=new AbortController();
   try{
@@ -448,7 +448,8 @@ async function openItem(name,roomId,subIdx,fromOwn){
     stopFactsFn();
     if(!d.parts||!d.views||!d.views.length) throw new Error('That diagram did not come out right.');
     d.chain=(d.chain||[]).filter(id=>d.parts.some(p=>p.id===id));
-    DIAGRAMS[name]={data:d,texts:{}};S.data=d;S.texts=DIAGRAMS[name].texts;
+    S.meta=d._meta||{};
+    DIAGRAMS[name]={data:d,texts:{},meta:S.meta};S.data=d;S.texts=DIAGRAMS[name].texts;
     if(d.name)$('itemTitle').innerHTML=esc(d.name);
     renderItem(false);
   }catch(err){
@@ -466,9 +467,10 @@ function prevNext(id){const c=S.data.chain||[];const i=c.indexOf(id);if(i<0)retu
 
 function renderItem(isBuilt){
   const d=S.data,r=S.room?findRoom(S.room):null;
-  $('itemTitle').innerHTML=esc(d.name||S.item)+(isBuilt?'<span class="badge built">Built-in diagram</span>':'<span class="badge live">AI-drawn diagram</span>');
+  const checked=!isBuilt&&S.meta&&S.meta.approved;
+  $('itemTitle').innerHTML=esc(d.name||S.item)+(isBuilt?'<span class="badge built">Built-in diagram</span>':checked?'<span class="badge built">Checked diagram</span>':'<span class="badge live">AI-drawn diagram</span>');
   const notes=[];
-  if(!isBuilt)notes.push('Drawn by AI just now, so double-check anything important.');
+  if(!isBuilt&&!checked)notes.push('Drawn by AI, so double-check anything important.');
   if(r&&(r.id==='body'||(r.id==='science'&&S.sub===2)))notes.push('For learning only, not medical advice.');
   $('itemNotes').textContent=notes.join(' ');
   const views=d.views.map((v,i)=>`<button data-view="${i}" class="${i===S.viewIdx?'on':''}">${esc(v.name||('View '+(i+1)))}</button>`).join('');
@@ -664,6 +666,12 @@ $('cHome').onclick=()=>{stopAll();goHome()};
 
 /* ---------- START ---------- */
 renderBanner();renderHome();
+(function openFromLink(){
+  const want=new URLSearchParams(location.search).get('item');if(!want)return;
+  const w=want.trim().toLowerCase();
+  for(const r of ROOMS){for(let si=0;si<r.subs.length;si++){const hit=r.subs[si].items.find(n=>n.toLowerCase()===w);if(hit){S.room=r.id;openItem(hit,r.id,si,false);return}}}
+  openItem(want.slice(0,80),null,null,true);
+})();
 </script>
 </body>
 </html>

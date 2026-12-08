@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Workshop review | Parts & Diagrams Workshop</title>
+<style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:900px;margin:0 auto;padding:16px;background:#f3ead7;color:#1d2733}
+h1{font-size:22px;color:#0f2c4c;margin:0 0 4px}
+p{color:#5b6672;margin:0 0 12px}
+.box{background:#fffaf0;border:2px solid #d8c69f;border-radius:12px;padding:14px;margin-bottom:14px}
+input{font:inherit;padding:9px 12px;border:1.5px solid #cdbf9f;border-radius:10px;width:100%;max-width:320px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1.5px solid #c9b48c;background:#fff;padding:7px 12px;margin:2px}
+button.primary{background:#0f2c4c;color:#fff;border-color:#0f2c4c}
+button.del{border-color:#d9a19a;color:#9b2c22}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #eadfc8}
+.name{font-weight:600;flex:1 1 200px}
+.tag{font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px}
+.ok{background:#e3f1e8;color:#1f5e39}.no{background:#fdf0d8;color:#8a5208}
+.date{font-size:13px;color:#5b6672}
+.err{color:#b23a2e;font-size:14px;margin-top:6px}
+.counts{font-size:14px;color:#5b6672;margin-bottom:6px}
+</style>
+</head>
+<body>
+<h1>Workshop review</h1>
+<p>Every item drawn once is saved here. Open it to check it, then <b>Approve</b> it or <b>Delete</b> it so it gets redrawn fresh the next time someone opens it.</p>
+<div class="box">
+  <label for="k" style="font-weight:600;display:block;margin-bottom:4px">Admin key</label>
+  <input type="password" id="k" autocomplete="current-password">
+  <div><button class="primary" id="load">Show saved drawings</button></div>
+  <div class="err" id="err"></div>
+</div>
+<div class="box" id="list" style="display:none"></div>
+<script>
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function call(action,id){
+  const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:$('k').value,action,id})});
+  const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||'Request failed');return j;
+}
+async function load(){
+  $('err').textContent='';
+  if(!$('k').value){$('err').textContent='Enter your admin key first.';return}
+  try{
+    const j=await call('list');const items=j.items||[];
+    const ok=items.filter(i=>i.approved).length;
+    $('list').style.display='block';
+    $('list').innerHTML=`<div class="counts">${items.length} saved · ${ok} approved · ${items.length-ok} to review</div>`+
+      (items.length?items.map(i=>`<div class="row"><span class="name">${esc(i.item)}</span>
+        <span class="tag ${i.approved?'ok':'no'}">${i.approved?'Approved':'Needs review'}</span>
+        <span class="date">${i.created?new Date(i.created).toLocaleDateString():''}</span>
+        <a href="/?item=${encodeURIComponent(i.item)}" target="_blank" rel="noopener"><button>Open</button></a>
+        <button data-a="${i.approved?'unapprove':'approve'}" data-id="${esc(i.id)}">${i.approved?'Unapprove':'Approve'}</button>
+        <button class="del" data-a="delete" data-id="${esc(i.id)}" data-name="${esc(i.item)}">Delete and redraw</button></div>`).join('')
+      :'<p>Nothing saved yet. Open a few items in the Workshop first.</p>');
+  }catch(e){$('err').textContent=e.message}
+}
+$('load').onclick=load;
+$('k').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  if(b.dataset.a==='delete'&&!confirm(`Delete the saved drawing for "${b.dataset.name}"? It will be drawn fresh the next time someone opens it.`))return;
+  b.disabled=true;
+  try{await call(b.dataset.a,b.dataset.id);await load()}catch(err){$('err').textContent=err.message;b.disabled=false}
+});
+</script>
+</body>
+</html>
