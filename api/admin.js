@@ -49,7 +49,7 @@ module.exports = async (req, res) => {
         const out = await kv(['SCAN', cursor, 'MATCH', PFX + 'part:' + id + ':*', 'COUNT', '200']);
         cursor = String(out[0]); partKeys.push(...(out[1] || []));
       } while (cursor !== '0');
-      await kv(['DEL', PFX + 'diagram:' + id, PFX + 'meta:' + id, PFX + 'facts:' + id, PFX + 'quiz:' + id, ...partKeys]);
+      await kv(['DEL', PFX + 'diagram:' + id, PFX + 'meta:' + id, PFX + 'facts:' + id, PFX + 'quiz:' + id, PFX + 'photo:' + id, ...partKeys]);
       await kv(['SREM', PFX + 'index', id]);
       return res.status(200).json({ ok: true });
     }

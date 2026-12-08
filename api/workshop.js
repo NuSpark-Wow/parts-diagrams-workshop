@@ -4,6 +4,8 @@
 // Saving (so each item is drawn only once): connect the learnwow-usage Upstash database to this project
 // (it adds KV_REST_API_URL and KV_REST_API_TOKEN). Without it, the tool still works, it just redraws every time.
 
+const { overLimit } = require('./_limits');
+
 const ALLOWED_DOMAINS = ['nusparklearnwow.com', 'nusparkpublishing.com', 'nusparkmarketing.com', 'localhost'];
 
 const MODEL = process.env.WORKSHOP_MODEL || 'claude-sonnet-5-5';        // draws the diagrams (each item is drawn once, then saved). Set WORKSHOP_MODEL to try another model.
@@ -177,6 +179,8 @@ module.exports = async (req, res) => {
         const meta = await kvGet(PFX + 'meta:' + norm(item));
         return res.status(200).json(Object.assign({}, saved.data, { _meta: { saved: true, approved: !!(meta && meta.approved) } }));
       }
+      const lim = await overLimit(req, body, 'draw');
+      if (lim) return res.status(429).json({ error: lim, limit: true });
       const d = await callJSON(MODEL, DIAGRAM_SYSTEM, `Draw: ${item}.${where}`, 16000);
       if (!d.error && Array.isArray(d.parts) && d.parts.length && Array.isArray(d.views) && d.views.length && d.views[0].svg) {
         await kvSet(key, { item, data: d });
@@ -196,6 +200,8 @@ Part after it in the chain: ${clip(body.next || 'none', 80)}`;
       const key = PFX + 'part:' + norm(body.item) + ':' + norm(body.part);
       const saved = await kvGet(key);
       if (saved) return res.status(200).json(saved);
+      const limP = await overLimit(req, body, 'part');
+      if (limP) return res.status(429).json({ error: limP, limit: true });
       const j = await callJSON(FAST_MODEL, PART_SYSTEM, user, 5000);
       if (j && j.bigPicture && j.does) await kvSet(key, j);
       return res.status(200).json(j);
@@ -205,6 +211,8 @@ Part after it in the chain: ${clip(body.next || 'none', 80)}`;
       const user = `Room: ${clip(body.room, 60)}
 Subtopic: ${clip(body.sub, 60)}
 Existing items: ${clip((body.existing || []).join(', '), 1200)}`;
+      const limM = await overLimit(req, body, 'more');
+      if (limM) return res.status(429).json({ error: limM, limit: true });
       return res.status(200).json(await callJSON(FAST_MODEL, MORE_SYSTEM, user, 1500));
     }
 
@@ -214,6 +222,8 @@ Existing items: ${clip((body.existing || []).join(', '), 1200)}`;
       const fkey = PFX + 'quiz:' + norm(item);
       const savedFacts = await kvGet(fkey);
       if (savedFacts && Array.isArray(savedFacts.qa) && savedFacts.qa.length) return res.status(200).json(savedFacts);
+      const limQ = await overLimit(req, body, 'quiz');
+      if (limQ) return res.status(429).json({ error: limQ, limit: true });
       // Ground the facts in a quick Google search (Serper) when the key is set
       let sources = '';
       if (process.env.SERPER_API_KEY) {
@@ -248,6 +258,8 @@ Existing items: ${clip((body.existing || []).join(', '), 1200)}`;
 Its parts: ${clip((body.parts || []).join(', '), 600)}
 Part the learner is looking at: ${clip(body.part || 'none', 80)}
 Question: ${q}`;
+      const limA = await overLimit(req, body, 'ask');
+      if (limA) return res.status(429).json({ error: limA, limit: true });
       return res.status(200).json(await callJSON(FAST_MODEL, ASK_SYSTEM, user, 2500));
     }
 

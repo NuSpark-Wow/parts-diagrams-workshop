@@ -2,6 +2,8 @@
 // Needs GEMINI_API_KEY in this Vercel project's Environment Variables.
 // Optional: GEMINI_IMAGE_MODEL to match the image model your other tools use.
 
+const { overLimit } = require('./_limits');
+
 const ALLOWED_DOMAINS = ['nusparklearnwow.com', 'nusparkpublishing.com', 'nusparkmarketing.com', 'localhost'];
 const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image';
 
@@ -24,6 +26,9 @@ module.exports = async (req, res) => {
   const item = String(body.item || '').slice(0, 80);
   const room = String(body.room || '').slice(0, 60);
   if (!item.trim()) return res.status(400).json({ error: 'Pick an item first.' });
+
+  const lim = await overLimit(req, body, 'image');
+  if (lim) return res.status(429).json({ error: lim, limit: true });
 
   let style = 'a photorealistic studio photograph';
   if (/body/i.test(room)) style = 'a clean, non-graphic, photorealistic 3D anatomical model in a textbook style';

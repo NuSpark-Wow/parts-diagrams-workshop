@@ -1,6 +1,8 @@
 // The Parts & Diagrams Workshop — real photo of the item (Serper image search)
 // Needs SERPER_API_KEY in this Vercel project's Environment Variables.
 
+const { overLimit, kvGet, kvSet } = require('./_limits');
+
 const ALLOWED_DOMAINS = ['nusparklearnwow.com', 'nusparkpublishing.com', 'nusparkmarketing.com', 'localhost'];
 const PREFERRED = ['wikimedia.org', 'wikipedia.org', 'britannica.com', 'nasa.gov', 'nih.gov', 'si.edu', 'energy.gov', 'nationalgeographic.com', 'howstuffworks.com'];
 const BLOCKED = ['pinterest.', 'facebook.', 'instagram.', 'tiktok.', 'x.com', 'twitter.', 'shutterstock.', 'istockphoto.', 'gettyimages.', 'alamy.', 'dreamstime.', '123rf.', 'adobe.com', 'depositphotos.'];
@@ -24,6 +26,12 @@ module.exports = async (req, res) => {
   const item = String(body.item || '').slice(0, 80);
   const room = String(body.room || '').slice(0, 60);
   if (!item.trim()) return res.status(400).json({ error: 'Pick an item first.' });
+
+  const key = 'pdw:v1:photo:' + item.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').slice(0, 80);
+  const saved = await kvGet(key);
+  if (saved && Array.isArray(saved.photos) && saved.photos.length) return res.status(200).json(saved);
+  const lim = await overLimit(req, body, 'photo');
+  if (lim) return res.status(429).json({ error: lim, limit: true });
 
   let q = item;
   if (/body/i.test(room)) q = `${item} human anatomy model`;
@@ -56,6 +64,7 @@ module.exports = async (req, res) => {
       link: i.link || ''
     }));
     if (!photos.length) return res.status(404).json({ error: 'No photo found.' });
+    await kvSet(key, { photos }, 60 * 60 * 24 * 30); // saved for 30 days, then refreshed
     return res.status(200).json({ photos });
   } catch (e) {
     return res.status(500).json({ error: 'No photo right now.' });
