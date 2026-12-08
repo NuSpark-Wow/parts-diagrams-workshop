@@ -32,6 +32,14 @@ button.del{border-color:#d9a19a;color:#9b2c22}
   <div><button class="primary" id="load">Show saved drawings</button></div>
   <div class="err" id="err"></div>
 </div>
+<div class="box" id="build" style="display:none">
+  <h2 style="font-size:17px;color:#0f2c4c;margin:0 0 4px">Draw everything ahead of time</h2>
+  <p>Draws every item in the Workshop that isn't saved yet (plus its quiz), 3 at a time, so visitors never wait. Keep this page open while it runs. You can stop anytime and start again later; it picks up where it left off.</p>
+  <button class="primary" id="buildGo">Draw all missing items</button>
+  <button id="buildStop" style="display:none">Stop</button>
+  <div id="buildStatus" style="margin-top:8px;font-size:14px"></div>
+  <div id="buildLog" style="margin-top:6px;font-size:13px;color:#5b6672;max-height:220px;overflow:auto"></div>
+</div>
 <div class="box" id="list" style="display:none"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -46,7 +54,7 @@ async function load(){
   try{
     const j=await call('list');const items=j.items||[];
     const ok=items.filter(i=>i.approved).length;
-    $('list').style.display='block';
+    $('list').style.display='block';$('build').style.display='block';
     $('list').innerHTML=`<div class="counts">${items.length} saved · ${ok} approved · ${items.length-ok} to review</div>`+
       (items.length?items.map(i=>`<div class="row"><span class="name">${esc(i.item)}</span>
         <span class="tag ${i.approved?'ok':'no'}">${i.approved?'Approved':'Needs review'}</span>
@@ -58,6 +66,38 @@ async function load(){
   }catch(e){$('err').textContent=e.message}
 }
 $('load').onclick=load;
+let building=false;
+async function allItems(){
+  const html=await fetch('/').then(r=>r.text());
+  const a=html.indexOf('const ROOMS = ['),b=html.indexOf('];',a);
+  const rooms=Function('return '+html.slice(a+'const ROOMS = '.length,b+1))();
+  const out=[];rooms.forEach(r=>r.subs.forEach(s=>s.items.forEach(n=>out.push({item:n,room:r.name,sub:s.name}))));
+  return out;
+}
+const norm=s=>String(s||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80);
+async function post(body){const r=await fetch('/api/workshop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||('Error '+r.status));return j}
+$('buildGo').onclick=async()=>{
+  if(building)return;
+  $('err').textContent='';
+  let saved;try{saved=new Set(((await call('list')).items||[]).map(i=>i.id))}catch(e){$('err').textContent=e.message;return}
+  const items=(await allItems()).filter(x=>x.item!=='Refrigerator'&&!saved.has(norm(x.item)));
+  if(!items.length){$('buildStatus').textContent='Everything is already drawn.';return}
+  building=true;$('buildGo').style.display='none';$('buildStop').style.display='inline-block';
+  let done=0,failed=0,next=0;const total=items.length;const log=t=>{$('buildLog').insertAdjacentHTML('afterbegin','<div>'+esc(t)+'</div>')};
+  const status=()=>{$('buildStatus').textContent=`${done} of ${total} drawn${failed?` · ${failed} to retry later`:''}${building?' · working…':''}`};status();
+  async function worker(){
+    while(building&&next<items.length){
+      const it=items[next++];const t0=Date.now();
+      try{await post({mode:'diagram',item:it.item,room:it.room,sub:it.sub});done++;log(`✓ ${it.item} (${Math.round((Date.now()-t0)/1000)}s)`);
+        post({mode:'facts',item:it.item}).catch(()=>{});}
+      catch(e){failed++;log(`✗ ${it.item}: ${e.message}`)}
+      status();
+    }
+  }
+  await Promise.all([worker(),worker(),worker()]);
+  building=false;$('buildGo').style.display='inline-block';$('buildStop').style.display='none';status();load();
+};
+$('buildStop').onclick=()=>{building=false;$('buildStop').textContent='Stopping after the current ones…'};
 $('k').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;

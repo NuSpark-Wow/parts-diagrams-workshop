@@ -19,8 +19,8 @@ button.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
 button.primary:hover{background:#163d68}
 button.amber{background:var(--amber);border-color:#d68f22;color:#3a2302;font-weight:600}
 .wrap{max-width:1100px;margin:0 auto;padding:16px}
-.banner{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-bottom:14px}
-.tile{aspect-ratio:1/1;border-radius:12px;background:var(--navy);background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:14px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#cfe3ff;border:2px solid #24507f}
+.banner{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.tile{aspect-ratio:16/10;border-radius:12px;background:var(--navy);background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:14px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#cfe3ff;border:2px solid #24507f}
 .tile i{font-size:34px}
 .tile span{font-size:11px;margin-top:4px;text-align:center;padding:0 4px;line-height:1.2}
 .head{background:var(--paper);border-radius:14px;padding:16px 18px;border:2px solid #d8c69f;box-shadow:0 2px 0 #c9b48c}
@@ -184,6 +184,11 @@ const ROOMS = [
   {name:'Yard',items:['Lawn Mower','String Trimmer','Hedge Trimmer','Chainsaw','Leaf Blower','Snow Blower','Power Washer','Sprinkler']},
   {name:'Hand Tools',items:['Tape Measure','Level','Socket Wrench','Adjustable Wrench','Staple Gun','Caulk Gun','Bench Vise','Utility Knife']},
   {name:'Locks and Electrical',items:['Padlock','Combination Lock','Door Lock','Doorbell','Light Switch','Circuit Breaker','Extension Cord','Garage Door Opener']}]},
+ {id:'everyday',name:'Everyday Objects',icon:'ti-paperclip',subs:[
+  {name:'Desk',items:['Ballpoint Pen','Mechanical Pencil','Stapler','Tape Dispenser','Pencil Sharpener','Hole Punch','Binder Clip','Highlighter']},
+  {name:'Pocket and Bag',items:['Zipper','Umbrella','Safety Pin','Velcro','Snap Fastener','Belt Buckle','Car Key Fob','Sunglasses']},
+  {name:'Kitchen Gadgets',items:['Can Opener','Corkscrew','Pepper Grinder','Salad Spinner','Garlic Press','Ice Cream Scoop','Whistling Kettle','Pressure Cooker']},
+  {name:'Around the House',items:['Doorknob','Window Blind','Clothespin','Mousetrap','Spray Bottle','Toilet Plunger','Soap Pump','Scissors']}]},
  {id:'vehicles',name:'Vehicles',icon:'ti-plane',subs:[
   {name:'Road',items:['Car Engine','Car Brakes','Transmission','Electric Car','Motorcycle','Bicycle','Scooter','Tractor']},
   {name:'Air',items:['Airplane Cockpit','Jet Engine','Propeller Engine','Helicopter','Glider','Drone','Hot Air Balloon','Parachute']},
@@ -209,11 +214,26 @@ const ROOMS = [
   {name:'Measuring',items:['Thermometer','Barometer','Anemometer','Rain Gauge','Kitchen Scale','Mechanical Watch','Hourglass','Metronome']},
   {name:'Medical',items:['Stethoscope','Blood Pressure Cuff','Pulse Oximeter','Hearing Aid','Inhaler','Eyeglasses','Dental Braces','Wheelchair']},
   {name:'Light and Direction',items:['Compass','GPS Receiver','Sundial','Prism','Laser Pointer','Flashlight','Night Vision Goggles','Eclipse Glasses']}]},
- {id:'machines',name:'Machines, Power and Tech',icon:'ti-settings',subs:[
+ {id:'machines',name:'Machines and Power',icon:'ti-settings',subs:[
   {name:'Simple Machines',items:['Lever','Wheel and Axle','Pulleys','Gears','Screw','Wedge','Car Jack','Catapult']},
-  {name:'Engines and Motors',items:['Steam Engine','Electric Motor','Electric Fan','Conveyor Belt','Cuckoo Clock','Music Box','Wind-Up Toy','Record Player']},
+  {name:'Engines and Motors',items:['Steam Engine','Electric Motor','Electric Fan','Conveyor Belt','Wind-Up Toy','Water Pump','Air Compressor','Stirling Engine']},
   {name:'Energy',items:['Battery','Power Bank','Light Bulb','LED','Plug and Outlet','Generator','Solar Panel','Wind Turbine']},
-  {name:'Gadgets',items:['Smartphone','Laptop','Microchip','Smartwatch','Headphones','Game Controller','TV Remote','Digital Camera']}]}
+  {name:'Clocks and Timers',items:['Cuckoo Clock','Grandfather Clock','Alarm Clock','Quartz Watch','Digital Clock','Kitchen Timer','Stopwatch','Water Clock']}]},
+ {id:'computers',name:'Computers and Electronics',icon:'ti-device-laptop',subs:[
+  {name:'Inside a Computer',items:['Laptop','Desktop Computer','Keyboard','Mouse','Hard Drive','Solid-State Drive','Computer Fan','Power Supply']},
+  {name:'Screens and Displays',items:['TV','Touchscreen','LCD Screen','OLED Screen','Projector','E-Reader','Computer Monitor','VR Headset']},
+  {name:'Small Electronics',items:['Smartphone','Tablet','Smartwatch','Fitness Tracker','Wireless Earbuds','Game Controller','TV Remote','Digital Camera']},
+  {name:'Inside the Tech',items:['Circuit Board','Microchip','Transistor','Resistor','Capacitor','Wi-Fi Router','USB Cable','Memory Card']}]},
+ {id:'music',name:'Music and Sound',icon:'ti-music',subs:[
+  {name:'Strings',items:['Acoustic Guitar','Electric Guitar','Violin','Cello','Piano','Harp','Banjo','Ukulele']},
+  {name:'Wind and Brass',items:['Trumpet','Trombone','Tuba','Saxophone','Clarinet','Flute','Harmonica','Bagpipes']},
+  {name:'Drums and Percussion',items:['Drum Kit','Snare Drum','Bass Drum','Cymbal','Xylophone','Tambourine','Bongo Drums','Steel Drum']},
+  {name:'Sound Gear',items:['Microphone','Loudspeaker','Headphones','Amplifier','Electronic Keyboard','Mixing Board','Record Player','Music Box']}]},
+ {id:'sports',name:'Sports and Recreation',icon:'ti-ball-basketball',subs:[
+  {name:'Ball Sports',items:['Baseball Glove','Baseball','Football','Soccer Ball','Basketball Hoop','Tennis Racket','Golf Ball','Pitching Machine']},
+  {name:'Ride On It',items:['Skateboard','Roller Skate','Inline Skate','Ice Skate','Ski Binding','Snowboard','Sled','Surfboard']},
+  {name:'Outdoors',items:['Tent','Sleeping Bag','Camping Stove','Camping Lantern','Hiking Backpack','Hiking Boot','Water Filter','Fishing Reel']},
+  {name:'Fitness and Play',items:['Treadmill','Exercise Bike','Rowing Machine','Trampoline','Swing Set','Foosball Table','Pinball Machine','Yo-Yo']}]}
 ];
 
 /* Built-in diagrams (hand-checked). More can be added here over time. */
@@ -299,6 +319,10 @@ const ROOM_FACTS = {
  tiny:['Your body is made of roughly 30 trillion human cells.','Tardigrades can survive being dried out for years, then spring back to life.','Uncoiled, the DNA in one of your cells would stretch about 6 feet (2 meters).','An atom is almost entirely empty space.'],
  science:['In 1610, Galileo used a telescope to spot four moons circling Jupiter.','The stethoscope was invented in 1816 by French doctor René Laennec.','A compass points north because Earth acts like a giant magnet.','In the 1670s, Antonie van Leeuwenhoek became the first person to see bacteria.'],
  machines:['James Watt\'s improved steam engine helped power the Industrial Revolution.','Thomas Edison and Joseph Swan both made practical light bulbs around 1879 to 1880.','A single microchip can hold billions of tiny switches called transistors.','Archimedes said that with a long enough lever, he could move the world.'],
+ everyday:['The modern zipper was developed by Gideon Sundback in 1913.','Velcro was invented after George de Mestral noticed burrs stuck to his dog\'s fur.','László Bíró patented the ballpoint pen in 1938.','Walter Hunt patented the safety pin in 1849.'],
+ computers:['The first computer mouse, built in the 1960s, had a wooden shell.','Today\'s smartphones are far more powerful than the computers that guided Apollo 11.','The QWERTY keyboard layout comes from typewriters of the 1870s.','Many touchscreens work by sensing the tiny electric charge in your fingertip.'],
+ music:['A standard piano has 88 keys.','Violin bows are traditionally strung with horsehair.','Sound travels about 1,125 feet (343 meters) per second through air at room temperature.','Adolphe Sax invented the saxophone in the 1840s.'],
+ sports:['A regulation baseball has 108 double stitches.','James Naismith invented basketball in 1891 using peach baskets as hoops.','Skateboarding began in the 1950s when California surfers tried "sidewalk surfing."','A golf ball usually has about 300 to 500 dimples.'],
  any:['A fridge doesn\'t make cold. It moves heat out of the box.','Most machines are just a few simple machines working together.','Engineers often learn how things work by taking them apart.','Every part in a machine is there for a reason, even the tiny ones.']
 };
 const FACTS = {}; // per item quiz, this visit only
