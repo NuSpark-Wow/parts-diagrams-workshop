@@ -42,8 +42,8 @@ button.del{border-color:#d9a19a;color:#9b2c22}
 </div>
 <div class="box" id="check" style="display:none">
   <h2 style="font-size:17px;color:#0f2c4c;margin:0 0 4px">Automatic checker</h2>
-  <p>The AI looks at each saved drawing like a teacher would. Good ones (7 out of 10 or better) are approved automatically; the rest are flagged so you only look at those. Keep this page open while it runs.</p>
-  <button class="primary" id="checkGo">Check all unchecked drawings</button>
+  <p>The AI looks at each saved drawing like a teacher would. Good ones (6 out of 10 or better) are approved automatically; the rest are flagged so you only look at those. Keep this page open while it runs.</p>
+  <button class="primary" id="checkGo">Check all unapproved drawings</button>
   <button id="checkStop" style="display:none">Stop</button>
   <button id="redrawFlagged">Redraw all flagged</button>
   <button id="approveAll">Approve everything</button>
@@ -109,12 +109,22 @@ $('buildGo').onclick=async()=>{
 };
 let LAST=[],checking=false;
 async function svgToPng(d){
-  const v=d.views[0];let svg=String(v.svg||'').replace(/<script[\s\S]*?<\/script>/gi,'');
-  const ids=d.parts.map(p=>p.id);
-  const badges=(v.badges||[]).filter(b=>ids.includes(b.id)).map(b=>{const n=ids.indexOf(b.id)+1;return `<g><circle cx="${+b.x}" cy="${+b.y}" r="10" fill="#fac775" stroke="#854f0b"/><text x="${+b.x}" y="${+b.y}" text-anchor="middle" dominant-baseline="central" font-family="Arial" font-size="12" font-weight="700" fill="#412402">${n}</text></g>`}).join('');
-  if(!/xmlns=/.test(svg))svg=svg.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
-  svg=svg.replace(/<svg([^>]*)>/,(m,a)=>'<svg'+a.replace(/\s(width|height)="[^"]*"/g,'')+' width="800" height="800">').replace(/<\/svg>\s*$/,badges+'</svg>');
-  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+  const v=d.views[0];let svgText=String(v.svg||'').replace(/<script[\s\S]*?<\/script>/gi,'');
+  if(!/xmlns=/.test(svgText))svgText=svgText.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+  const holder=document.createElement('div');holder.style.cssText='position:absolute;left:-9999px;top:0;width:400px;height:400px';document.body.appendChild(holder);
+  holder.innerHTML=svgText;const svg=holder.querySelector('svg');
+  if(!svg){holder.remove();throw new Error('Drawing could not be opened')}
+  svg.removeAttribute('width');svg.removeAttribute('height');svg.setAttribute('width','400');svg.setAttribute('height','400');
+  const NS='http://www.w3.org/2000/svg',ids=d.parts.map(p=>p.id),badges=(v.badges||[]).filter(b=>ids.includes(b.id));
+  badges.forEach(b=>{const g=svg.querySelector('[id="'+b.id+'"]');if(!g)return;let bb;try{bb=g.getBBox()}catch(e){return}if(!bb.width&&!bb.height)return;
+    const pad=Math.min(6,bb.width/4,bb.height/4),tx=Math.max(bb.x+pad,Math.min(+b.x,bb.x+bb.width-pad)),ty=Math.max(bb.y+pad,Math.min(+b.y,bb.y+bb.height-pad));
+    const dx=tx-b.x,dy=ty-b.y,dist=Math.hypot(dx,dy);if(dist<14)return;
+    const ln=document.createElementNS(NS,'line');ln.setAttribute('x1',b.x+dx/dist*11);ln.setAttribute('y1',b.y+dy/dist*11);ln.setAttribute('x2',tx);ln.setAttribute('y2',ty);ln.setAttribute('stroke','#854f0b');ln.setAttribute('stroke-width','1.3');ln.setAttribute('stroke-dasharray','3 2');svg.appendChild(ln);
+    const dot=document.createElementNS(NS,'circle');dot.setAttribute('cx',tx);dot.setAttribute('cy',ty);dot.setAttribute('r','2.4');dot.setAttribute('fill','#854f0b');svg.appendChild(dot)});
+  badges.forEach(b=>{const n=ids.indexOf(b.id)+1;const g=document.createElementNS(NS,'g');g.innerHTML=`<circle cx="${+b.x}" cy="${+b.y}" r="10" fill="#fac775" stroke="#854f0b"/><text x="${+b.x}" y="${+b.y}" text-anchor="middle" dominant-baseline="central" font-family="Arial" font-size="12" font-weight="700" fill="#412402">${n}</text>`;svg.appendChild(g)});
+  svg.setAttribute('width','800');svg.setAttribute('height','800');
+  const out=new XMLSerializer().serializeToString(svg);holder.remove();
+  const url=URL.createObjectURL(new Blob([out],{type:'image/svg+xml'}));
   const img=await new Promise((ok,bad)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>bad(new Error('Drawing could not be opened'));im.src=url});
   const c=document.createElement('canvas');c.width=800;c.height=800;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,800,800);x.drawImage(img,0,0,800,800);URL.revokeObjectURL(url);
   return c.toDataURL('image/png');
@@ -122,7 +132,7 @@ async function svgToPng(d){
 async function adminCall(body){body.key=$('k').value;const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||'Request failed');return j}
 $('checkGo').onclick=async()=>{
   if(checking)return;await load();
-  const todo=LAST.filter(i=>!i.approved&&!i.checked);
+  const todo=LAST.filter(i=>!i.approved);
   if(!todo.length){$('checkStatus').textContent='Nothing new to check.';return}
   checking=true;$('checkGo').style.display='none';$('checkStop').style.display='inline-block';
   let done=0,ok=0,bad=0,next=0;const log=t=>$('checkLog').insertAdjacentHTML('afterbegin','<div>'+esc(t)+'</div>');
