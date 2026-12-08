@@ -1,10 +1,12 @@
 // The Parts & Diagrams Workshop — AI helper
-// Modes: diagram (draw a new item), part (details for one part), more (4 more items), ask (questions)
+// Modes: diagram (draw a new item), part (details for one part), facts (Did you know?), more (4 more items), ask (questions)
 // Needs ANTHROPIC_API_KEY in this Vercel project's Environment Variables.
+// Saving (so each item is drawn only once): connect the learnwow-usage Upstash database to this project
+// (it adds KV_REST_API_URL and KV_REST_API_TOKEN). Without it, the tool still works, it just redraws every time.
 
 const ALLOWED_DOMAINS = ['nusparklearnwow.com', 'nusparkpublishing.com', 'nusparkmarketing.com', 'localhost'];
 
-const MODEL = process.env.WORKSHOP_MODEL || 'claude-sonnet-5-5';        // draws the diagrams
+const MODEL = process.env.WORKSHOP_MODEL || 'claude-opus-5-5';          // draws the diagrams (top model; each item is drawn once, then saved)
 const FAST_MODEL = process.env.WORKSHOP_FAST_MODEL || 'claude-haiku-5-5'; // part details, 4 more, questions
 
 function originOk(req) {
@@ -44,6 +46,24 @@ function parseJSON(text) {
   return JSON.parse(text.slice(a, b + 1));
 }
 
+
+// ---------- Saved drawings (Upstash Redis via REST) ----------
+const KV_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const PFX = 'pdw:v1:';
+const norm = s => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
+async function kv(cmd) {
+  if (!KV_URL || !KV_TOKEN) return null;
+  try {
+    const r = await fetch(KV_URL, { method: 'POST', headers: { Authorization: `Bearer ${KV_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j.result;
+  } catch (e) { return null; }
+}
+async function kvGet(key) { const v = await kv(['GET', key]); if (!v) return null; try { return JSON.parse(v); } catch (e) { return null; } }
+async function kvSet(key, val) { await kv(['SET', key, JSON.stringify(val)]); }
+
 function clip(s, n) { return String(s || '').slice(0, n); }
 
 // Ask for JSON, and if the reply isn't clean JSON, ask once more with stricter wording
@@ -77,7 +97,16 @@ Rules:
 - 6 to 10 parts, the ones that matter most for how it works.
 - "chain" lists, in order, the parts that work one after another (what each needs before it can work, and what happens next because it worked). Keep the chain INSIDE the object: it starts where the object meets the outside world (a plug, a charged battery, light, food going in) and does not go further upstream. Parts that help but are not in the sequence (a case, a seal, a frame) are left out of "chain" but still listed in "parts". If the object has no real sequence, put the 3 to 6 parts that best show cause and effect in "chain".
 - 1 view, or 2 only if a second angle (top, front, cutaway, close-up) shows parts the first cannot.
-- Each svg: viewBox="0 0 400 400", no width or height attributes, xmlns="http://www.w3.org/2000/svg". Flat fill colors that look like the real object (metal grays, skin and tissue tones for bodies, greens for plants), thin dark outlines (stroke-width 1 to 2). A pale background shape is fine. Clean, simple, recognizable schematic shapes, like a good textbook cutaway. At most about 150 elements. NO <text> elements, NO scripts, NO images, NO gradients, NO filters.
+- Each svg: viewBox="0 0 400 400", no width or height attributes, xmlns="http://www.w3.org/2000/svg".
+- STYLE: draw it like a detailed museum or DK-book cutaway illustration, not a simple icon. Make the drawing big, filling most of the 400 x 400 space with a little margin.
+  * Show a true CUTAWAY: part of the outer shell is cut open so the inside parts are visible in place, with the cut edge drawn as a slightly darker band so it reads as a cut.
+  * Accurate proportions and real-world colors (metals in grays and silvers, copper wire in orange-brown, plastics in the object's real colors, skin and tissue tones for bodies, natural greens and browns for plants).
+  * Depth: give every main shape 2 or 3 tones of its color (a base, a darker shadow side, a lighter highlight strip or edge). Up to 8 <linearGradient> definitions inside <defs> are allowed for rounded or metal surfaces; flat tones for everything else.
+  * Detail that makes it feel real: screws and bolts, wires, gear teeth, vents and grilles, coils, ridges, seams, textures (bark lines, veins, cell membranes), small highlights. Parts inside should look like what they are (a motor shows its coil windings and shaft, a gear shows teeth).
+  * Thin dark outlines (stroke-width 0.75 to 1.5) in a darker shade of each part's color, not pure black everywhere.
+  * A soft pale background (one or two very light shapes) so the object stands out.
+  * Use roughly 200 to 350 elements. Keep each path reasonable; no giant noise or random scribbles.
+  * NO <text> elements, NO scripts, NO images, NO filters, NO masks, NO <use>.
 - Wrap all the shapes of each part in <g id="p1">...</g> using the part id, so tapping and highlighting works. Every part in "parts" must have its own group in at least one view.
 - badges: one per part shown in that view, at a spot next to the part (not covering it), inside x 16-384 and y 16-384, and at least 24 units apart from each other.
 - For the human body: clean, non-graphic, textbook style. For medical devices: how it works only, never medical advice.`;
@@ -119,7 +148,19 @@ module.exports = async (req, res) => {
       const item = clip(body.item, 80);
       if (!item.trim()) return res.status(400).json({ error: 'Pick an item first.' });
       const where = body.room ? ` It belongs in the room "${clip(body.room, 60)}"${body.sub ? `, subtopic "${clip(body.sub, 60)}"` : ''}.` : '';
-      return res.status(200).json(await callJSON(MODEL, DIAGRAM_SYSTEM, `Draw: ${item}.${where}`, 12000));
+      const key = PFX + 'diagram:' + norm(item);
+      const saved = await kvGet(key);
+      if (saved && saved.data) {
+        const meta = await kvGet(PFX + 'meta:' + norm(item));
+        return res.status(200).json(Object.assign({}, saved.data, { _meta: { saved: true, approved: !!(meta && meta.approved) } }));
+      }
+      const d = await callJSON(MODEL, DIAGRAM_SYSTEM, `Draw: ${item}.${where}`, 20000);
+      if (!d.error && Array.isArray(d.parts) && d.parts.length && Array.isArray(d.views) && d.views.length && d.views[0].svg) {
+        await kvSet(key, { item, data: d });
+        await kvSet(PFX + 'meta:' + norm(item), { item: d.name || item, approved: false, created: Date.now() });
+        await kv(['SADD', PFX + 'index', norm(item)]);
+      }
+      return res.status(200).json(Object.assign({}, d, { _meta: { saved: false, approved: false } }));
     }
 
     if (mode === 'part') {
@@ -129,7 +170,12 @@ Chain order: ${clip((body.chain || []).join(' -> '), 400)}
 Part to explain: ${clip(body.part, 80)}
 Part before it in the chain: ${clip(body.prev || 'none (it starts the chain or works alongside it)', 80)}
 Part after it in the chain: ${clip(body.next || 'none', 80)}`;
-      return res.status(200).json(await callJSON(FAST_MODEL, PART_SYSTEM, user, 3000));
+      const key = PFX + 'part:' + norm(body.item) + ':' + norm(body.part);
+      const saved = await kvGet(key);
+      if (saved) return res.status(200).json(saved);
+      const j = await callJSON(FAST_MODEL, PART_SYSTEM, user, 3000);
+      if (j && j.bigPicture && j.does) await kvSet(key, j);
+      return res.status(200).json(j);
     }
 
     if (mode === 'more') {
@@ -142,6 +188,9 @@ Existing items: ${clip((body.existing || []).join(', '), 1200)}`;
     if (mode === 'facts') {
       const item = clip(body.item, 80);
       if (!item.trim()) return res.status(400).json({ error: 'Pick an item first.' });
+      const fkey = PFX + 'facts:' + norm(item);
+      const savedFacts = await kvGet(fkey);
+      if (savedFacts && savedFacts.facts) return res.status(200).json(savedFacts);
       // Ground the facts in a quick Google search (Serper) when the key is set
       let sources = '';
       if (process.env.SERPER_API_KEY) {
@@ -163,7 +212,9 @@ Existing items: ${clip((body.existing || []).join(', '), 1200)}`;
       const user = sources
         ? `Object: ${item}\n\nSearch results to base the facts on (use facts supported here, or that are very well established; skip anything doubtful):\n${clip(sources, 4000)}`
         : `Object: ${item}`;
-      return res.status(200).json(await callJSON(FAST_MODEL, FACTS_SYSTEM, user, 900));
+      const fj = await callJSON(FAST_MODEL, FACTS_SYSTEM, user, 900);
+      if (fj && Array.isArray(fj.facts) && fj.facts.length) await kvSet(fkey, fj);
+      return res.status(200).json(fj);
     }
 
     if (mode === 'ask') {
