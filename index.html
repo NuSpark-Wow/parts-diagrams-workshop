@@ -552,8 +552,9 @@ function renderItem(isBuilt){
         <button id="copyBtn"><i class="ti ti-copy" aria-hidden="true"></i> Copy for another AI</button>
       </div>
       <div class="panel" style="margin-top:12px;padding:12px">
-        <h3 style="font-size:16px;color:var(--navy);margin-bottom:4px">See the real thing</h3>
+        <h3 style="font-size:16px;color:var(--navy);margin-bottom:4px">Real photo</h3>
         <div class="realimg" id="realPhoto"></div>
+        <button id="morePhotosBtn" type="button" style="margin-top:10px">📷 More photos below</button>
         <button id="realBtn" style="margin-top:10px"><i class="ti ti-photo" aria-hidden="true"></i> See a Realistic AI Image</button>
         <div class="realimg" id="realImg"></div>
       </div>
@@ -572,6 +573,7 @@ function renderItem(isBuilt){
   renderBigIdea();
   $('playBtn').onclick=togglePlay;
   $('realBtn').onclick=seeReal;
+  $('morePhotosBtn').onclick=lwMorePhotos; // jumps to the See the Real Thing photo section below the tool
   loadPhoto();
   $('copyBtn').onclick=copyForAI;
   SUBMITS.askQ=askQuestion;
@@ -702,14 +704,13 @@ async function loadPhoto(){
 }
 function showPhoto(list,i){
   const box=$('realPhoto');if(!box)return;
-  if(i>=list.length){box.innerHTML='<p class="warnline">No real photo found for this one. Try the realistic AI image below.</p>';return}
+  if(i>=list.length){box.innerHTML='<p class="warnline">No real photo found here. Tap More photos below, or see a realistic AI image.</p>';return}
   const p=list[i],img=new Image();
   img.alt='Photo of '+(S.data.name||S.item);img.referrerPolicy='no-referrer';
   img.onload=()=>{if(!$('realPhoto'))return;box.innerHTML='';box.appendChild(img);
     const cap=document.createElement('div');cap.className='cap';
-    cap.innerHTML='Real photo'+(p.source?` · Source: <a href="${esc(p.link||p.url)}" target="_blank" rel="noopener">${esc(p.source)}</a>`:'')+(list.length>1?` · <a href="#" id="nextPhoto">Another photo</a>`:'');
-    box.appendChild(cap);
-    const n=$('nextPhoto');if(n)n.onclick=e=>{e.preventDefault();showPhoto(list,(i+1)%list.length)}};
+    cap.innerHTML='Real photo'+(p.source?` · Source: <a href="${esc(p.link||p.url)}" target="_blank" rel="noopener">${esc(p.source)}</a>`:'')+'<br>📷 Photos are found automatically and may not always match.';
+    box.appendChild(cap)};
   img.onerror=()=>showPhoto(list,i+1);
   img.src=p.url;
 }
@@ -752,6 +753,9 @@ renderBanner();renderHome();
   const want=new URLSearchParams(location.search).get('item');if(!want)return;
   openFromName(want);
 })();
+
+// "More photos below": asks the website page to scroll down to the See the Real Thing section (CSS ID "photos")
+function lwMorePhotos(){ try { parent.postMessage({ lwScrollPhotos: true }, "*"); } catch (e) {} }
 </script>
 </body>
 </html>
