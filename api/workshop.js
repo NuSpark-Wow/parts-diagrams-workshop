@@ -224,20 +224,18 @@ Existing items: ${clip((body.existing || []).join(', '), 1200)}`;
       if (savedFacts && Array.isArray(savedFacts.qa) && savedFacts.qa.length) return res.status(200).json(savedFacts);
       const limQ = await overLimit(req, body, 'quiz');
       if (limQ) return res.status(429).json({ error: limQ, limit: true });
-      // Ground the facts in a quick Google search (Serper) when the key is set
+      // Ground the facts in a quick Brave web search when BRAVE_API_KEY is set (the search results themselves are not saved)
       let sources = '';
-      if (process.env.SERPER_API_KEY) {
+      if (process.env.BRAVE_API_KEY) {
         try {
-          const s = await fetch('https://google.serper.dev/search', {
-            method: 'POST',
-            headers: { 'X-API-KEY': process.env.SERPER_API_KEY, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ q: `${item} interesting facts history how it works`, num: 10, gl: 'us', hl: 'en' })
+          const s = await fetch('https://api.search.brave.com/res/v1/web/search?count=10&safesearch=strict&q=' + encodeURIComponent(`${item} interesting facts history how it works`), {
+            headers: { 'Accept': 'application/json', 'X-Subscription-Token': String(process.env.BRAVE_API_KEY).trim() },
+            signal: AbortSignal.timeout(8000)
           });
           if (s.ok) {
             const sj = await s.json();
             const bits = [];
-            if (sj.knowledgeGraph && sj.knowledgeGraph.description) bits.push(sj.knowledgeGraph.description);
-            (sj.organic || []).forEach(o => { if (o.snippet) bits.push(`${o.snippet} (${(o.link || '').replace(/^https?:\/\//, '').split('/')[0]})`); });
+            ((sj.web && sj.web.results) || []).forEach(o => { const d = String(o.description || '').replace(/<[^>]*>/g, ''); if (d) bits.push(`${d} (${(o.url || '').replace(/^https?:\/\//, '').split('/')[0]})`); });
             sources = bits.slice(0, 10).join('\n');
           }
         } catch (e) { /* facts still work without search */ }
